@@ -1045,23 +1045,13 @@ label[for="docEnhance"]{display:flex;align-items:center;justify-content:space-be
         </div>
       </div>
 
-      <div class="field" id="monthStartGroup">
-        <label class="switch-row" for="monthStartCheck">
-          <span class="switch-text">
-            <strong>Ay başı</strong>
-            <small>Bu km'yi ay başı olarak işaretle. Yönetici ekranındaki "Ay başı km" otomatik dolar.</small>
-          </span>
-          <input type="checkbox" class="switch" id="monthStartCheck" onchange="if(this.checked)document.getElementById('monthEndCheck').checked=false">
-        </label>
-      </div>
-
       <div class="field" id="monthEndGroup">
         <label class="switch-row" for="monthEndCheck">
           <span class="switch-text">
-            <strong>Ay sonu</strong>
-            <small>Bu km'yi ay sonu olarak işaretle. Sonraki mazotlar yeni dönemde toplanır.</small>
+            <strong>Depo full yaptım</strong>
+            <small>Aracı tam depo doldurduysan işaretle. Bu km dönemi kapatır, sonraki mazotlar yeni dönemde toplanır.</small>
           </span>
-          <input type="checkbox" class="switch" id="monthEndCheck" onchange="if(this.checked)document.getElementById('monthStartCheck').checked=false">
+          <input type="checkbox" class="switch" id="monthEndCheck">
         </label>
       </div>
 
@@ -3058,11 +3048,6 @@ async function loadDriverRecords(){
     return;
   }
 
-  // Yakıt kaydı başarıyla tamamlandıktan sonra yöneticiye ayrı bildirim gönder.
-  // fuel_records verisinin kendisine ek alan yazılmaz/değiştirilmez.
-  if(selectedRecordType==="fuel") notifyFuelPurchased();
-
-
   records=data || [];
 }
 
@@ -3314,7 +3299,7 @@ function renderDriverHistory(){
     return `
       <div class="day-card">
         <div class="day-head">
-          <strong>${dateText}${g.monthEnd ? ' <span class="tag">Ay sonu</span>' : ""}</strong>
+          <strong>${dateText}${g.monthEnd ? ' <span class="tag">Full depo</span>' : ""}</strong>
           <span>${dayName}</span>
         </div>
         <div class="day-grid">
@@ -4150,8 +4135,6 @@ async function saveRecord(){
 
   const monthEndChecked=
     document.getElementById("monthEndCheck").checked;
-  const monthStartChecked=
-    !!document.getElementById("monthStartCheck")?.checked && !activeChange();
 
   const recordPayload={
     driver_id:currentUser.id,
@@ -4218,11 +4201,13 @@ async function saveRecord(){
   ).value="";
 
   document.getElementById("monthEndCheck").checked=false;
-  const msc=document.getElementById("monthStartCheck");
-  if(msc)msc.checked=false;
+
+  /* Yönetici bildirimi yalnızca yeni yakıt kaydı BAŞARIYLA eklendiğinde gider
+     (eskiden her kayıt yüklemesinde gidiyordu). */
+  if(selectedRecordType==="fuel") notifyFuelPurchased();
 
   const kmSyncError=await syncMonthlyKmFromRecord(
-    km,fuelDate,monthStartChecked,(monthEndChecked && !activeChange())
+    km,fuelDate,(monthEndChecked && !activeChange())
   );
 
 
@@ -5164,38 +5149,47 @@ function applyAdminDateRange(){
 
 /* Şoförün işaretlediği ay başı / ay sonu km'yi monthly_km_starts tablosuna yazar;
    yönetici "Araçlar ve km" ekranı bu tablodan otomatik dolar. Hata varsa metin döner. */
-async function syncMonthlyKmFromRecord(kmValue,dateStr,isStart,isEnd){
+async function syncMonthlyKmFromRecord(kmValue,dateStr,isFull){
   const kmNum=Number(kmValue||0);
-  if(!(kmNum>0) || !(isStart||isEnd) || !dateStr)return "";
+  if(!(kmNum>0) || !isFull || !dateStr)return "";
+  /* Full depo hem bulunduğu ayın BİTİŞİ hem sonraki ayın BAŞLANGICI sayılır. */
+  const d=new Date(dateStr+"T00:00:00");
   const ms=dateStr.slice(0,7)+"-01";
+  const nx=new Date(d.getFullYear(),d.getMonth()+1,1);
+  const nextMs=nx.getFullYear()+"-"+String(nx.getMonth()+1).padStart(2,"0")+"-01";
   const tbl=()=>supabaseClient.from("monthly_km_starts");
+  const me=currentUser.id;
   try{
-    if(isStart){
+    const {data:rows,error:e1}=await tbl().select("*").eq("driver_id",me).in("month_start",[ms,nextMs]);
+    if(e1)return e1.message;
+    const cur=(rows||[]).find(r=>r.month_start===ms);
+    const nxt=(rows||[]).find(r=>r.month_start===nextMs);
+
+    /* Bu ayın bitiş km'si (daha eski tarihli bir kayıt ileri bir değerin üstüne yazmaz) */
+    if(!cur || cur.end_km==null || cur.end_km==="" || kmNum>=Number(cur.end_km)){
+      let startKm=cur ? Number(cur.start_km) : 0;
+      if(!(startKm>0)){
+        const first=(records||[])
+          .filter(r=>r.driver_id===me && !r.vehicle_change_id && Number(r.km||0)>0 &&
+            getRecordDate(r).slice(0,7)===ms.slice(0,7))
+          .map(r=>Number(r.km)).sort((a,b)=>a-b)[0];
+        startKm=Math.min(first||kmNum,kmNum);
+      }
       const {error}=await tbl().upsert(
-        {driver_id:currentUser.id,month_start:ms,start_km:kmNum},
+        {driver_id:me,month_start:ms,start_km:startKm,end_km:kmNum},
         {onConflict:"driver_id,month_start"}
       );
-      return error ? error.message : "";
+      if(error)return error.message;
     }
-    const {data:ex,error:e1}=await tbl().select("*")
-      .eq("driver_id",currentUser.id).eq("month_start",ms).maybeSingle();
-    if(e1)return e1.message;
-    if(ex){
-      const {error}=await tbl().update({end_km:kmNum})
-        .eq("driver_id",currentUser.id).eq("month_start",ms);
-      return error ? error.message : "";
+    /* Sonraki ayın başlangıç km'si */
+    if(!nxt || kmNum>=Number(nxt.start_km||0)){
+      const {error}=await tbl().upsert(
+        {driver_id:me,month_start:nextMs,start_km:kmNum},
+        {onConflict:"driver_id,month_start"}
+      );
+      if(error)return error.message;
     }
-    /* Ay başı girilmemişse, o aydaki ilk km kaydı başlangıç sayılır. */
-    const firstRec=(records||[])
-      .filter(r=>r.driver_id===currentUser.id && !r.vehicle_change_id &&
-        Number(r.km||0)>0 && getRecordDate(r).slice(0,7)===ms.slice(0,7))
-      .sort((a,b)=>getRecordDateTimeValue(a)-getRecordDateTimeValue(b))[0];
-    const startKm=firstRec ? Number(firstRec.km) : kmNum;
-    const {error}=await tbl().upsert(
-      {driver_id:currentUser.id,month_start:ms,start_km:Math.min(startKm,kmNum),end_km:kmNum},
-      {onConflict:"driver_id,month_start"}
-    );
-    return error ? error.message : "";
+    return "";
   }catch(err){
     console.error(err);
     return err.message || "bilinmeyen hata";
@@ -5507,7 +5501,7 @@ function renderDriverMonthKm(){
 
     const o=info.open;
 
-    if(label)label.textContent="Ay sonu işaretine göre";
+    if(label)label.textContent="Full depo işaretine göre";
 
     box.innerHTML=`
       <div class="stat">
@@ -8126,14 +8120,14 @@ function renderRecords(){
         </td>
         <td>${fuel>0 ? formatNumber(fuel)+" LT" : "—"}</td>
         <td>${adblue>0 ? formatNumber(adblue)+" LT" : "—"}</td>
-        <td>${formatNumber(record.km,0)}${record.is_month_end ? ' <span class="tag">Ay sonu</span>' : ""}</td>
+        <td>${formatNumber(record.km,0)}${record.is_month_end ? ' <span class="tag">Full depo</span>' : ""}</td>
         <td>${getRecordDate(record)}<br>${getRecordTime(record)}</td>
         <td>${record.receipt_path
           ? `<button onclick="viewReceipt('${record.receipt_path}')">Gör</button>`
           : "—"}</td>
         <td>
           <div class="actions">
-            ${record.vehicle_change_id ? "" : `<button onclick="toggleMonthEnd('${record.id}')">${record.is_month_end ? "Ay sonunu kaldır" : "Ay sonu işaretle"}</button>`}
+            ${record.vehicle_change_id ? "" : `<button onclick="toggleMonthEnd('${record.id}')">${record.is_month_end ? "Full işaretini kaldır" : "Full depo işaretle"}</button>`}
             <button onclick="openEdit('${record.id}')">Düzenle</button>
             <button class="danger" onclick="deleteRecord('${record.id}')">Sil</button>
           </div>
@@ -11276,7 +11270,6 @@ function applyVehicleTypeUi(type){
   set("altReasonGroup",isV && !act);
   set("altInfoGroup",isV && !!act);
   set("monthEndGroup",!isV && !act);
-  set("monthStartGroup",!isV && !act);
 
   const info=document.getElementById("altInfoText");
   if(info && isV && act){
