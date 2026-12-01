@@ -1045,13 +1045,23 @@ label[for="docEnhance"]{display:flex;align-items:center;justify-content:space-be
         </div>
       </div>
 
+      <div class="field" id="monthStartGroup">
+        <label class="switch-row" for="monthStartCheck">
+          <span class="switch-text">
+            <strong>Ay başı</strong>
+            <small>Bu km'yi ay başı olarak işaretle. Yönetici ekranındaki "Ay başı km" otomatik dolar.</small>
+          </span>
+          <input type="checkbox" class="switch" id="monthStartCheck" onchange="if(this.checked)document.getElementById('monthEndCheck').checked=false">
+        </label>
+      </div>
+
       <div class="field" id="monthEndGroup">
         <label class="switch-row" for="monthEndCheck">
           <span class="switch-text">
             <strong>Ay sonu</strong>
             <small>Bu km'yi ay sonu olarak işaretle. Sonraki mazotlar yeni dönemde toplanır.</small>
           </span>
-          <input type="checkbox" class="switch" id="monthEndCheck">
+          <input type="checkbox" class="switch" id="monthEndCheck" onchange="if(this.checked)document.getElementById('monthStartCheck').checked=false">
         </label>
       </div>
 
@@ -4140,6 +4150,8 @@ async function saveRecord(){
 
   const monthEndChecked=
     document.getElementById("monthEndCheck").checked;
+  const monthStartChecked=
+    !!document.getElementById("monthStartCheck")?.checked && !activeChange();
 
   const recordPayload={
     driver_id:currentUser.id,
@@ -4206,6 +4218,12 @@ async function saveRecord(){
   ).value="";
 
   document.getElementById("monthEndCheck").checked=false;
+  const msc=document.getElementById("monthStartCheck");
+  if(msc)msc.checked=false;
+
+  const kmSyncError=await syncMonthlyKmFromRecord(
+    km,fuelDate,monthStartChecked,(monthEndChecked && !activeChange())
+  );
 
 
   removeSelectedPhoto();
@@ -4213,8 +4231,10 @@ async function saveRecord(){
 
   showStatus(
     "recordStatus",
-    "Kayıt başarıyla kaydedildi.",
-    "success"
+    kmSyncError
+      ? "Kayıt kaydedildi ancak ay başı/ay sonu km tablosu güncellenemedi: "+kmSyncError
+      : "Kayıt başarıyla kaydedildi.",
+    kmSyncError ? "error" : "success"
   );
 
 
@@ -4674,6 +4694,7 @@ async function loadAdminData(){
       loadProfiles(),
       loadRecords(),
       loadMonthlyStarts(),
+      loadKmRangeRows(),
       loadAdminTrips(),
       loadTripOptions(),
       loadLeaveRequests(),
@@ -5132,6 +5153,7 @@ function applyAdminDateRange(){
   saveFiloraDateInput(document.getElementById("adminEndDate"));
 
   refreshTripsForPeriod();
+  loadKmRangeRows().then(()=>renderMonthlyStarts());
 
 
   renderAdminStats();
@@ -5139,6 +5161,70 @@ function applyAdminDateRange(){
   renderRecords();
 }
 
+
+/* Şoförün işaretlediği ay başı / ay sonu km'yi monthly_km_starts tablosuna yazar;
+   yönetici "Araçlar ve km" ekranı bu tablodan otomatik dolar. Hata varsa metin döner. */
+async function syncMonthlyKmFromRecord(kmValue,dateStr,isStart,isEnd){
+  const kmNum=Number(kmValue||0);
+  if(!(kmNum>0) || !(isStart||isEnd) || !dateStr)return "";
+  const ms=dateStr.slice(0,7)+"-01";
+  const tbl=()=>supabaseClient.from("monthly_km_starts");
+  try{
+    if(isStart){
+      const {error}=await tbl().upsert(
+        {driver_id:currentUser.id,month_start:ms,start_km:kmNum},
+        {onConflict:"driver_id,month_start"}
+      );
+      return error ? error.message : "";
+    }
+    const {data:ex,error:e1}=await tbl().select("*")
+      .eq("driver_id",currentUser.id).eq("month_start",ms).maybeSingle();
+    if(e1)return e1.message;
+    if(ex){
+      const {error}=await tbl().update({end_km:kmNum})
+        .eq("driver_id",currentUser.id).eq("month_start",ms);
+      return error ? error.message : "";
+    }
+    /* Ay başı girilmemişse, o aydaki ilk km kaydı başlangıç sayılır. */
+    const firstRec=(records||[])
+      .filter(r=>r.driver_id===currentUser.id && !r.vehicle_change_id &&
+        Number(r.km||0)>0 && getRecordDate(r).slice(0,7)===ms.slice(0,7))
+      .sort((a,b)=>getRecordDateTimeValue(a)-getRecordDateTimeValue(b))[0];
+    const startKm=firstRec ? Number(firstRec.km) : kmNum;
+    const {error}=await tbl().upsert(
+      {driver_id:currentUser.id,month_start:ms,start_km:Math.min(startKm,kmNum),end_km:kmNum},
+      {onConflict:"driver_id,month_start"}
+    );
+    return error ? error.message : "";
+  }catch(err){
+    console.error(err);
+    return err.message || "bilinmeyen hata";
+  }
+}
+
+/* Araçlar ve km ekranı: tarih aralığı (üstteki Başlangıç/Bitiş) */
+let kmRangeRows=[];
+function kmRangeBounds(){
+  return {
+    start:adminStartDate || getCurrentPeriod().start,
+    end:adminEndDate || getIstanbulDateString()
+  };
+}
+function kmRangeMonthStart(){
+  return kmRangeBounds().end.slice(0,7)+"-01";
+}
+function kmRangeLabel(){
+  return adminPeriodText();
+}
+async function loadKmRangeRows(){
+  const {data,error}=await supabaseClient
+    .from("monthly_km_starts").select("*")
+    .eq("month_start",kmRangeMonthStart());
+  kmRangeRows=error ? [] : (data || []);
+}
+function getKmRangeRow(driverId){
+  return kmRangeRows.find(r=>r.driver_id===driverId) || null;
+}
 
 /* =========================================================
    MONTHLY STARTS
@@ -5161,14 +5247,14 @@ function getMonthlyRow(driverId){
 }
 
 function getMonthLastKm(driverId){
-  const p=getCurrentPeriod();
+  const p=kmRangeBounds();
   const list=records
     .filter(r=>
       !r.vehicle_change_id &&
       r.driver_id===driverId &&
       Number(r.km||0)>0 &&
       getRecordDate(r)>=p.start &&
-      getRecordDate(r)<p.end
+      getRecordDate(r)<=p.end
     )
     .sort((a,b)=>getRecordDateTimeValue(b)-getRecordDateTimeValue(a));
   return list.length ? Number(list[0].km) : null;
@@ -5177,7 +5263,7 @@ function getMonthLastKm(driverId){
 function renderMonthlyStarts(){
 
   const km=document.getElementById("kmCardMonth");
-  if(km)km.textContent=getCurrentMonthLabel();
+  if(km)km.textContent=kmRangeLabel();
 
 
   const box=document.getElementById("monthlyStartsAdmin");
@@ -5190,10 +5276,10 @@ function renderMonthlyStarts(){
 
   box.className="";
   box.innerHTML=
-    `<div class="km-month">${getCurrentMonthLabel()}</div>`+
+    `<div class="km-month">${kmRangeLabel()}</div>`+
     profiles.map(profile=>{
 
-      const row=getMonthlyRow(profile.id);
+      const row=getKmRangeRow(profile.id);
       const startVal=row ? Number(row.start_km) : "";
       const endVal=(row && row.end_km!=null && row.end_km!=="")
         ? Number(row.end_km) : "";
@@ -5281,12 +5367,12 @@ async function saveMonthlyStart(driverId){
     return;
   }
 
-  const period=getCurrentPeriod();
-  const existing=getMonthlyRow(driverId);
+  const kmMonth=kmRangeMonthStart();
+  const existing=getKmRangeRow(driverId);
 
   const payload={
     driver_id:driverId,
-    month_start:period.start,
+    month_start:kmMonth,
     start_km:start
   };
 
@@ -5310,6 +5396,7 @@ async function saveMonthlyStart(driverId){
   }
 
   await loadMonthlyStarts();
+  await loadKmRangeRows();
 
   renderMonthlyStarts();
   renderAdminStats();
@@ -6949,6 +7036,69 @@ async function buildTripsPdf(ctx){
     }
   }));
 
+  /* prim özeti: sefer / km / yakıt primi + kısa-orta-uzun tutarları */
+  if(ctx.prim){
+    const pr=ctx.prim;
+    let kmP=0,fuelP=0;
+    try{kmP=Number(driverKmEarnings(pr.driverId,pr.start,pr.end))||0;}catch(e){console.warn("KM primi:",e);}
+    try{fuelP=Number(driverFuelEarnings(pr.driverId,pr.start,pr.end))||0;}catch(e){console.warn("Yakıt primi:",e);}
+    const tripP=totals.total;
+    const grand=tripP+kmP+fuelP;
+    const amts=optionsOf("amount").map(o=>Number(o.amount)).filter(n=>n>0).sort((a,b)=>a-b);
+    const tierAmts=amts.length===3 ? amts : [300,500,700];
+    const half=pw/2;
+
+    let y=doc.lastAutoTable.finalY+10;
+    if(y>ph-62){doc.addPage();drawHeader();y=34;}
+
+    doc.setFont("Carlito","bold");
+    doc.setFontSize(12);
+    doc.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+    doc.text("Prim özeti",14,y);
+    y+=3;
+
+    const small={
+      theme:"grid",
+      styles:{font:"Carlito",fontSize:10,cellPadding:2.5,lineColor:[208,213,219],lineWidth:0.1,textColor:[30,35,45],valign:"middle"},
+      headStyles:{fillColor:NAVY,textColor:255,fontStyle:"bold"},
+      footStyles:{fillColor:[253,233,217],textColor:NAVY,fontStyle:"bold"}
+    };
+
+    doc.autoTable(Object.assign({},small,{
+      startY:y,
+      margin:{left:14,right:half+4},
+      head:[["Sefer türü","Tutar (TL)","Sefer"]],
+      body:[
+        ["KISA",money(tierAmts[0]),String(totals.short)],
+        ["ORTA",money(tierAmts[1]),String(totals.medium)],
+        ["UZUN",money(tierAmts[2]),String(totals.long)]
+      ],
+      columnStyles:{1:{halign:"right"},2:{halign:"right"}},
+      didParseCell:d=>{
+        if(d.section!=="body")return;
+        const k=["short","medium","long"][d.row.index];
+        const tm=TIER_META[k];
+        d.cell.styles.fillColor=tm.pdfRow;
+        d.cell.styles.textColor=tm.pdfText;
+        d.cell.styles.fontStyle="bold";
+      }
+    }));
+
+    doc.autoTable(Object.assign({},small,{
+      startY:y,
+      margin:{left:half+4,right:14},
+      head:[["Prim","Tutar (TL)"]],
+      body:[
+        ["Sefer primi",money(tripP)],
+        ["KM primi",money(kmP)],
+        ["Yakıt primi",money(fuelP)]
+      ],
+      foot:[["GENEL TOPLAM",money(grand)]],
+      showFoot:"lastPage",
+      columnStyles:{1:{halign:"right",fontStyle:"bold"}}
+    }));
+  }
+
   /* alt bilgi + sayfa numaraları */
   const stamp=new Date().toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
   const pages=doc.getNumberOfPages();
@@ -6986,6 +7136,7 @@ function driverTripContext(){
     rows:tripReportRows(list,currentProfile),
     withDriver:false,
     summary:null,
+    prim:(()=>{const b=monthBounds(driverTripMonth);return {driverId:currentUser.id,start:b.start,end:b.end};})(),
     fileBase:`FILORA_Sefer_${fileSlug(label)}_${fileSlug(name)}`
   };
 }
@@ -7025,6 +7176,7 @@ function adminTripContext(){
     rows:rows,
     withDriver:!prof,
     summary:prof ? null : tripSummaryRows(rows),
+    prim:prof ? {driverId:prof.id,start:adminStartDate,end:adminEndDate} : null,
     fileBase:`FILORA_Sefer_Raporu_${fileSlug(period)}${prof ? "_"+fileSlug(prof.full_name) : ""}`
   };
 }
@@ -7540,7 +7692,7 @@ const ADMIN_VIEWS={
   rapor:"Rapor"
 };
 
-const PERIOD_VIEWS=["overview","kayitlar","seferler","kazanc","rapor"];
+const PERIOD_VIEWS=["overview","kayitlar","seferler","kazanc","rapor","araclar"];
 
 let adminTimer=null;
 let lastAdminRefresh=0;
@@ -10542,11 +10694,11 @@ async function toggleDriver(driverId){
 
 function vehicleReportData(){
 
-  const period=getCurrentPeriod();
+  const period=kmRangeBounds();
 
   const rows=profiles.map(pr=>{
 
-    const m=getMonthlyRow(pr.id);
+    const m=getKmRangeRow(pr.id);
     const start=m ? Number(m.start_km || 0) : 0;
     const endManual=(m && m.end_km!=null) ? Number(m.end_km || 0) : 0;
     const last=getMonthLastKm(pr.id) || 0;
@@ -10558,7 +10710,7 @@ function vehicleReportData(){
     records.forEach(r=>{
       if(r.driver_id!==pr.id || r.vehicle_change_id)return;
       const d=getRecordDate(r);
-      if(d>=period.start && d<period.end){
+      if(d>=period.start && d<=period.end){
         fuel+=Number(r.fuel_liters || 0);
         adblue+=Number(r.adblue_liters || 0);
       }
@@ -10596,7 +10748,7 @@ function vehicleReportData(){
     cons:(sumDiff>0 && sumFuelD>0) ? sumFuelD/sumDiff*100 : null
   };
 
-  return {label:getCurrentMonthLabel(),rows,totals};
+  return {label:kmRangeLabel(),rows,totals};
 }
 
 async function buildVehiclesExcel(ctx){
@@ -11124,6 +11276,7 @@ function applyVehicleTypeUi(type){
   set("altReasonGroup",isV && !act);
   set("altInfoGroup",isV && !!act);
   set("monthEndGroup",!isV && !act);
+  set("monthStartGroup",!isV && !act);
 
   const info=document.getElementById("altInfoText");
   if(info && isV && act){
