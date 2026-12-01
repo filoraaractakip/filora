@@ -1703,7 +1703,7 @@ label[for="docEnhance"]{display:flex;align-items:center;justify-content:space-be
             <div class="filters">
               <input type="text" id="recordSearch" placeholder="Şoför veya plaka ara" aria-label="Şoför veya plaka ara">
               <label class="date-range-group" for="recordsStartDate" style="display:flex;flex-direction:column;gap:5px">
-                <span>Başlangıç tarihi</span>
+                <span title="Varsayılan: son full depo tarihi (açık dönem). Eski kayıtlar için tarihi geri alın.">Şu tarihten itibaren</span>
                 <input type="date" id="recordsStartDate" aria-label="Yakıt kayıtları başlangıç tarihi">
               </label>
               <button type="button" class="btn-secondary" id="clearFiltersButton">Temizle</button>
@@ -4725,6 +4725,10 @@ async function loadAdminData(){
 }
 
 
+function activeDrivers(){
+  return profiles.filter(p=>p.active===true);
+}
+
 async function loadProfiles(){
 
   const {
@@ -4837,8 +4841,11 @@ function getStatsForDriver(
   let adblue=0;
 
 
-  filtered.forEach(r=>{
+  filtered.forEach((r,idx)=>{
 
+    /* Aralığın ilk kaydı full depo ise, o kaydın mazotu bir önceki dönemde
+       harcanan yakıtı doldurur; km farkı bu kayıttan başladığı için litreye katılmaz. */
+    if(!(idx===0 && r.is_month_end))
     fuel+=
       Number(r.fuel_liters || 0);
 
@@ -4939,7 +4946,7 @@ function renderAdminAnalysis(){
   const box=document.getElementById("adminAnalysis");
   if(!box)return;
 
-  const rows=profiles.map(p=>({p,s:getStatsForDriver(p.id)}));
+  const rows=activeDrivers().map(p=>({p,s:getStatsForDriver(p.id)}));
 
   const ok=rows
     .filter(r=>r.s.consumption!==null)
@@ -5271,7 +5278,7 @@ function renderMonthlyStarts(){
   box.className="";
   box.innerHTML=
     `<div class="km-month">${kmRangeLabel()}</div>`+
-    profiles.map(profile=>{
+    activeDrivers().map(profile=>{
 
       const row=getKmRangeRow(profile.id);
       const startVal=row ? Number(row.start_km) : "";
@@ -6093,7 +6100,7 @@ function renderAdminTrips(){
   if(sel){
     const cur=sel.value;
     sel.innerHTML=`<option value="">Tüm şoförler</option>`+
-      profiles.map(p=>`<option value="${p.id}">${escapeHtml(p.full_name || "")} — ${escapeHtml(p.plate || "")}</option>`).join("");
+      activeDrivers().map(p=>`<option value="${p.id}">${escapeHtml(p.full_name || "")} — ${escapeHtml(p.plate || "")}</option>`).join("");
     sel.value=cur;
   }
 
@@ -6210,7 +6217,7 @@ function openTripModal(id){
   document.getElementById("tripEditId").value=t ? t.id : "";
 
   document.getElementById("tripModalDriver").innerHTML=
-    profiles.map(p=>`<option value="${p.id}">${escapeHtml(p.full_name || "")} — ${escapeHtml(p.plate || "")}</option>`).join("");
+    activeDrivers().map(p=>`<option value="${p.id}">${escapeHtml(p.full_name || "")} — ${escapeHtml(p.plate || "")}</option>`).join("");
 
   document.getElementById("tripModalDriver").value=t ? t.driver_id : (document.getElementById("tripDriverFilter").value || (profiles[0] ? profiles[0].id : ""));
   document.getElementById("tripModalDate").value=t ? t.trip_date : getIstanbulDateString();
@@ -6535,7 +6542,29 @@ async function ensureJsPdf(){
   return ok;
 }
 
-function saveBlob(blob,name){
+async function saveBlob(blob,name){
+  /* Android uygulamasında (WebView) tarayıcı indirmesi çalışmaz:
+     dosyayı geçici klasöre yazıp paylaşım ekranını açıyoruz. */
+  try{
+    const cap=window.Capacitor;
+    const native=!!(cap && (cap.isNativePlatform ? cap.isNativePlatform() : (cap.getPlatform && cap.getPlatform()!=="web")));
+    const FS=cap && cap.Plugins && cap.Plugins.Filesystem;
+    const SH=cap && cap.Plugins && cap.Plugins.Share;
+    if(native && FS && SH){
+      const b64=await new Promise((res,rej)=>{
+        const fr=new FileReader();
+        fr.onload=()=>res(String(fr.result).split(",")[1]);
+        fr.onerror=rej;
+        fr.readAsDataURL(blob);
+      });
+      const w=await FS.writeFile({path:name,data:b64,directory:"CACHE"});
+      await SH.share({title:name,url:w.uri,dialogTitle:"Raporu kaydet / paylaş"});
+      return;
+    }
+  }catch(err){
+    console.warn("Dosya paylaşılamadı:",err);
+    if(String(err&&err.message||err).toLowerCase().indexOf("cancel")>=0)return;
+  }
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
   a.href=url;
@@ -7974,7 +8003,7 @@ function renderAdminVehicles(){
 
 
   box.innerHTML=
-    profiles.map(profile=>{
+    activeDrivers().map(profile=>{
 
       const stats=
         getStatsForDriver(
@@ -11643,7 +11672,7 @@ function renderAdminYedek(){
   if(driverSel){
     const current=driverSel.value;
     driverSel.innerHTML=`<option value="">Tüm şoförler</option>`+
-      profiles.map(p=>`<option value="${p.id}">${escapeHtml(p.full_name || "Şoför")}</option>`).join("");
+      activeDrivers().map(p=>`<option value="${p.id}">${escapeHtml(p.full_name || "Şoför")}</option>`).join("");
     driverSel.value=current;
   }
 
@@ -12240,12 +12269,12 @@ function renderAdminDocs(){
 
   if(cnt)cnt.textContent=expiring ? `${expiring} evrakın süresi doldu / yaklaşıyor` : "";
 
-  if(!profiles.length){
+  if(!activeDrivers().length){
     box.innerHTML=`<div class="empty">Şoför bulunmuyor.</div>`;
     return;
   }
 
-  box.innerHTML=profiles.map(p=>{
+  box.innerHTML=activeDrivers().map(p=>{
 
     const docs=allDocs.filter(d=>d.driver_id===p.id);
     const have=new Set(docs.map(d=>d.doc_type));
@@ -12358,7 +12387,7 @@ function renderDriverDeductions(){
 function populateDeductionDriverSelect(selected){
   const el=document.getElementById("deductionDriver");
   if(!el)return;
-  el.innerHTML=profiles.map(p=>`<option value="${p.id}">${escapeHtml(p.full_name||"Şoför")} — ${escapeHtml(p.plate||"Plaka yok")}</option>`).join("");
+  el.innerHTML=activeDrivers().map(p=>`<option value="${p.id}">${escapeHtml(p.full_name||"Şoför")} — ${escapeHtml(p.plate||"Plaka yok")}</option>`).join("");
   if(selected)el.value=selected;
 }
 
@@ -12456,7 +12485,7 @@ function renderAdminDeductions(){
   const count=document.getElementById("adminDeductionCount");
   if(!deductionsOk){table.innerHTML='<tr><td colspan="8"><div class="empty">Ceza/kesinti tablosu kurulmamış. SQL kurulum dosyasını çalıştırın.</div></td></tr>';if(summary)summary.innerHTML="";if(count)count.textContent="";return;}
   const driverSel=document.getElementById("adminDeductionDriver");
-  if(driverSel){const cur=driverSel.value;driverSel.innerHTML='<option value="">Tüm şoförler</option>'+profiles.map(p=>`<option value="${p.id}">${escapeHtml(p.full_name||"Şoför")}</option>`).join("");driverSel.value=cur;}
+  if(driverSel){const cur=driverSel.value;driverSel.innerHTML='<option value="">Tüm şoförler</option>'+activeDrivers().map(p=>`<option value="${p.id}">${escapeHtml(p.full_name||"Şoför")}</option>`).join("");driverSel.value=cur;}
   const search=(document.getElementById("adminDeductionSearch")?.value||"").trim().toLocaleLowerCase("tr-TR");
   const driver=document.getElementById("adminDeductionDriver")?.value||"";
   const type=document.getElementById("adminDeductionType")?.value||"";
