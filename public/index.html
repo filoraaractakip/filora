@@ -3961,6 +3961,8 @@ async function saveRecord(){
     entered.getTime();
 
 
+  kmVehicleSwapConfirmed=false;
+
   const previous=
     driverRecords
       .filter(
@@ -3990,13 +3992,25 @@ async function saveRecord(){
       km<previousKm
     ){
 
-      showStatus(
-        "recordStatus",
-        "KM önceki kayıttan düşük olamaz.",
-        "error"
+      /* Şoföre başka bir araç verildiyse km düşük olabilir: onayla ve yeni dönem başlat. */
+      const swapOk=confirm(
+        "Önceki kayıttaki km: "+formatNumber(previousKm,0)+"\n"+
+        "Girdiğiniz km: "+formatNumber(km,0)+"\n\n"+
+        "Başka bir araca mı geçtiniz?\n"+
+        "TAMAM: yeni araç olarak kaydedilir, yeni dönem bu km'den başlar.\n"+
+        "İPTAL: km'yi düzeltmek için geri dön."
       );
 
-      return;
+      if(!swapOk){
+        showStatus(
+          "recordStatus",
+          "KM önceki kayıttan düşük olamaz.",
+          "error"
+        );
+        return;
+      }
+
+      kmVehicleSwapConfirmed=true;
     }
   }
 
@@ -4149,7 +4163,7 @@ async function saveRecord(){
   if(activeChange()){
     recordPayload.alt_plate=activeChange().plate;
     recordPayload.vehicle_change_id=activeChange().id;
-  }else if(monthEndChecked){
+  }else if(monthEndChecked || kmVehicleSwapConfirmed){
     recordPayload.is_month_end=true;
   }
 
@@ -4724,6 +4738,8 @@ async function loadAdminData(){
   }
 }
 
+
+let kmVehicleSwapConfirmed=false;
 
 function activeDrivers(){
   return profiles.filter(p=>p.active===true);
