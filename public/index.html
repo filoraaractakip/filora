@@ -4055,16 +4055,28 @@ async function saveRecord(){
 
     if(
       startKm!==null &&
-      km<startKm
+      km<startKm &&
+      !kmVehicleSwapConfirmed
     ){
 
-      showStatus(
-        "recordStatus",
-        `KM ay başlangıç KM'sinden (${startKm}) düşük olamaz.`,
-        "error"
+      const swapOk2=confirm(
+        "Bu ayın başlangıç km'si: "+formatNumber(startKm,0)+"\n"+
+        "Girdiğiniz km: "+formatNumber(km,0)+"\n\n"+
+        "Başka bir araca mı geçtiniz?\n"+
+        "TAMAM: yeni araç olarak kaydedilir, ay başı km bu değere çekilir.\n"+
+        "İPTAL: km'yi düzeltmek için geri dön."
       );
 
-      return;
+      if(!swapOk2){
+        showStatus(
+          "recordStatus",
+          `KM ay başlangıç KM'sinden (${startKm}) düşük olamaz.`,
+          "error"
+        );
+        return;
+      }
+
+      kmVehicleSwapConfirmed=true;
     }
   }
 
@@ -4221,7 +4233,7 @@ async function saveRecord(){
   if(selectedRecordType==="fuel") notifyFuelPurchased();
 
   const kmSyncError=await syncMonthlyKmFromRecord(
-    km,fuelDate,(monthEndChecked && !activeChange())
+    km,fuelDate,(monthEndChecked && !activeChange()),(kmVehicleSwapConfirmed && !activeChange())
   );
 
 
@@ -5172,9 +5184,19 @@ function applyAdminDateRange(){
 
 /* Şoförün işaretlediği ay başı / ay sonu km'yi monthly_km_starts tablosuna yazar;
    yönetici "Araçlar ve km" ekranı bu tablodan otomatik dolar. Hata varsa metin döner. */
-async function syncMonthlyKmFromRecord(kmValue,dateStr,isFull){
+async function syncMonthlyKmFromRecord(kmValue,dateStr,isFull,isSwap){
   const kmNum=Number(kmValue||0);
-  if(!(kmNum>0) || !isFull || !dateStr)return "";
+  if(!(kmNum>0) || !(isFull||isSwap) || !dateStr)return "";
+  if(isSwap){
+    /* Şoför başka araca geçti: bu ayın başlangıcı yeni aracın km'si olur. */
+    try{
+      const {error}=await supabaseClient.from("monthly_km_starts").upsert(
+        {driver_id:currentUser.id,month_start:dateStr.slice(0,7)+"-01",start_km:kmNum,end_km:null},
+        {onConflict:"driver_id,month_start"}
+      );
+      return error ? error.message : "";
+    }catch(err){return err.message || "bilinmeyen hata";}
+  }
   /* Full depo hem bulunduğu ayın BİTİŞİ hem sonraki ayın BAŞLANGICI sayılır. */
   const d=new Date(dateStr+"T00:00:00");
   const ms=dateStr.slice(0,7)+"-01";
@@ -7122,6 +7144,7 @@ async function buildTripsPdf(ctx){
         d.cell.styles.fontStyle="bold";
       }
     }));
+    const yLeft=doc.lastAutoTable.finalY;
 
     doc.autoTable(Object.assign({},small,{
       startY:y,
@@ -7136,6 +7159,67 @@ async function buildTripsPdf(ctx){
       showFoot:"lastPage",
       columnStyles:{1:{halign:"right",fontStyle:"bold"}}
     }));
+    const yRight=doc.lastAutoTable.finalY;
+
+    /* Ay başı / ay sonu km */
+    let kmS=null,kmE=null;
+    try{
+      const ms=String(pr.end||pr.start||"").slice(0,7)+"-01";
+      const {data:mk}=await supabaseClient.from("monthly_km_starts")
+        .select("start_km,end_km").eq("driver_id",pr.driverId).eq("month_start",ms).maybeSingle();
+      if(mk){
+        if(mk.start_km!=null)kmS=Number(mk.start_km);
+        if(mk.end_km!=null)kmE=Number(mk.end_km);
+      }
+    }catch(e){console.warn("Ay başı/sonu km:",e);}
+    if(!(kmS>0) || !(kmE>0)){
+      const ks=(records||[])
+        .filter(r=>r.driver_id===pr.driverId && !r.vehicle_change_id && Number(r.km||0)>0 &&
+          getRecordDate(r)>=pr.start && getRecordDate(r)<=pr.end)
+        .sort((a,b)=>getRecordDateTimeValue(a)-getRecordDateTimeValue(b));
+      if(ks.length){
+        if(!(kmS>0))kmS=Number(ks[0].km);
+        if(!(kmE>0))kmE=Number(ks[ks.length-1].km);
+      }
+    }
+    let y2=Math.max(yLeft,yRight)+6;
+    if(y2>ph-34){doc.addPage();drawHeader();y2=34;}
+    const kmTxt=v=>(v>0 ? formatNumber(v,0) : "—");
+    doc.autoTable(Object.assign({},small,{
+      startY:y2,
+      margin:{left:14,right:14},
+      head:[["Ay başı km","Ay sonu km","Toplam km"]],
+      body:[[kmTxt(kmS),kmTxt(kmE),(kmS>0 && kmE>=kmS) ? formatNumber(kmE-kmS,0) : "—"]],
+      styles:Object.assign({},small.styles,{halign:"right"}),
+      headStyles:Object.assign({},small.headStyles,{halign:"right"})
+    }));
+
+    /* Yakıt primi detayı: full'den full'e litre ve km */
+    const coefNow=Number(fuelCoef||0);
+    const fp=getFuelPeriods(pr.driverId).filter(p=>dateInRange(p.endDate,pr.start,pr.end));
+    let y3=doc.lastAutoTable.finalY+6;
+    if(y3>ph-44){doc.addPage();drawHeader();y3=34;}
+    const dm=d=>d ? d.slice(8,10)+"."+d.slice(5,7)+"."+d.slice(0,4) : "—";
+    if(fp.length){
+      doc.autoTable(Object.assign({},small,{
+        startY:y3,
+        margin:{left:14,right:14},
+        head:[["Full aralığı (yakıt dönemi)","Km","Mazot (lt)","Km / lt","Yakıt primi (TL)"]],
+        body:fp.map(p=>[
+          dm(p.startDate)+" → "+dm(p.endDate),
+          formatNumber(p.distance,0),
+          money(p.fuel),
+          p.kmPerLiter>0 ? formatNumber(p.kmPerLiter,2) : "—",
+          (p.kmPerLiter>0 && coefNow>0) ? money(p.kmPerLiter*coefNow) : "—"
+        ]),
+        columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right",fontStyle:"bold"}}
+      }));
+    }else{
+      doc.setFont("Carlito","normal");
+      doc.setFontSize(9.5);
+      doc.setTextColor(110,118,130);
+      doc.text("Bu dönemde kapanan full-full yakıt dönemi yok. Yakıt primi, bir sonraki \"Depo full yaptım\" kaydıyla hesaplanır.",14,y3+4);
+    }
   }
 
   /* alt bilgi + sayfa numaraları */
@@ -7427,9 +7511,10 @@ function dateInRange(date,start,end){
 }
 
 function getFuelPeriods(driverId){
-  /* Dönem sınırları "Ay sonu" işaretli kayıtlardır.
-     Dönem = işaretli kayıt (dahil) → bir sonraki işaretli kayıt (hariç).
-     Her yakıt kaydı yalnızca BİR döneme girer; sonraki işaret yeni dönemi başlatır. */
+  /* Dönem sınırları "Full depo" işaretli kayıtlardır.
+     Dönem = bir full'den sonraki kayıtlar → bir sonraki full (dahil).
+     Bir sonraki full'deki mazot, harcanan yakıtı tamamlar; bu yüzden kapanan döneme yazılır.
+     Her yakıt kaydı yalnızca BİR döneme girer. */
   const list=records
     .filter(r=>r.driver_id===driverId && !r.vehicle_change_id)
     .sort((a,b)=>getRecordDateTimeValue(a)-getRecordDateTimeValue(b));
@@ -7439,7 +7524,7 @@ function getFuelPeriods(driverId){
   for(let k=0;k+1<marks.length;k++){
     const A=list[marks[k]], B=list[marks[k+1]];
     let fuel=0,adblue=0;
-    for(let i=marks[k];i<marks[k+1];i++){
+    for(let i=marks[k]+1;i<=marks[k+1];i++){
       fuel+=Number(list[i].fuel_liters||0);
       adblue+=Number(list[i].adblue_liters||0);
     }
