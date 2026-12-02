@@ -6951,51 +6951,32 @@ async function buildTripsPdf(ctx){
 
     doc.addImage(PDF_LOGO,"PNG",14,9,40,9.5);
 
+    const subs=(ctx.subtitle||[]).slice();
+    const main=String(subs.shift()||"").replace(/^Şoför:\s*/,"");
+
     doc.setFont("Carlito","bold");
-    doc.setFontSize(17);
+    doc.setFontSize(10);
+    doc.setTextColor(ORANGE[0],ORANGE[1],ORANGE[2]);
+    doc.text(String(ctx.title||"").toUpperCase(),pw-14,10,{align:"right"});
+
+    doc.setFont("Carlito","bold");
+    doc.setFontSize(19);
     doc.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
-    doc.text(ctx.title,pw-14,14,{align:"right"});
+    doc.text(main,pw-14,18,{align:"right"});
 
     doc.setFont("Carlito","normal");
-    doc.setFontSize(10);
-    doc.setTextColor(90,100,110);
-    doc.text(ctx.subtitle.join("   ·   "),pw-14,20,{align:"right"});
+    doc.setFontSize(11);
+    doc.setTextColor(70,80,92);
+    doc.text(subs.join("   ·   "),pw-14,24,{align:"right"});
 
     doc.setDrawColor(ORANGE[0],ORANGE[1],ORANGE[2]);
     doc.setLineWidth(0.8);
-    doc.line(14,24,pw-14,24);
-  }
-
-  function drawSummary(){
-
-    const items=[
-      ["Sefer sayısı",String(totals.count)],
-      ["Kısa · Orta · Uzun",totals.short+" · "+totals.medium+" · "+totals.long],
-      ["Branda",String(totals.branda)],
-      ["Toplam tutar",money(totals.total)+" TL"]
-    ];
-
-    const gap=6;
-    const bw=(pw-28-gap*(items.length-1))/items.length;
-
-    items.forEach((it,i)=>{
-      const x=14+i*(bw+gap);
-      doc.setFillColor(246,247,249);
-      doc.roundedRect(x,28,bw,15,2,2,"F");
-      doc.setFont("Carlito","normal");
-      doc.setFontSize(9);
-      doc.setTextColor(100,110,120);
-      doc.text(it[0],x+4,34);
-      doc.setFont("Carlito","bold");
-      doc.setFontSize(13);
-      doc.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
-      doc.text(it[1],x+4,40.5);
-    });
+    doc.line(14,28,pw-14,28);
   }
 
   const base={
     theme:"grid",
-    margin:{top:30,left:14,right:14,bottom:16},
+    margin:{top:33,left:14,right:14,bottom:16},
     styles:{
       font:"Carlito",
       fontSize:9,
@@ -7010,11 +6991,10 @@ async function buildTripsPdf(ctx){
     alternateRowStyles:{fillColor:[246,247,249]},
     didDrawPage:data=>{
       drawHeader();
-      if(data.pageNumber===1)drawSummary();
     }
   };
 
-  let startY=48;
+  let startY=36;
 
   /* şoför özeti */
   if(ctx.summary && ctx.summary.length){
@@ -7110,7 +7090,7 @@ async function buildTripsPdf(ctx){
     const half=pw/2;
 
     let y=doc.lastAutoTable.finalY+10;
-    if(y>ph-62){doc.addPage();drawHeader();y=34;}
+    if(y>ph-72){doc.addPage();drawHeader();y=36;}
 
     doc.setFont("Carlito","bold");
     doc.setFontSize(12);
@@ -7125,23 +7105,37 @@ async function buildTripsPdf(ctx){
       footStyles:{fillColor:[253,233,217],textColor:NAVY,fontStyle:"bold"}
     };
 
+    const sumTier=k=>ctx.rows.filter(r=>r.tier===k).reduce((acc,r)=>acc+Number(r.amount||0),0);
+    const brandaUnit=totals.branda>0
+      ? totals.brandaFee/totals.branda
+      : Number((optionsOf("branda")[0]||{}).amount||0);
+
     doc.autoTable(Object.assign({},small,{
       startY:y,
       margin:{left:14,right:half+4},
-      head:[["Sefer türü","Tutar (TL)","Sefer"]],
+      head:[["Sefer türü","Birim (TL)","Sefer","Toplam (TL)"]],
       body:[
-        ["KISA",money(tierAmts[0]),String(totals.short)],
-        ["ORTA",money(tierAmts[1]),String(totals.medium)],
-        ["UZUN",money(tierAmts[2]),String(totals.long)]
+        ["KISA",money(tierAmts[0]),String(totals.short),money(sumTier("short"))],
+        ["ORTA",money(tierAmts[1]),String(totals.medium),money(sumTier("medium"))],
+        ["UZUN",money(tierAmts[2]),String(totals.long),money(sumTier("long"))],
+        ["BRANDA",money(brandaUnit),String(totals.branda),money(totals.brandaFee)]
       ],
-      columnStyles:{1:{halign:"right"},2:{halign:"right"}},
+      foot:[["TOPLAM","",String(totals.count),money(totals.total)]],
+      showFoot:"lastPage",
+      columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"}},
       didParseCell:d=>{
-        if(d.section!=="body")return;
-        const k=["short","medium","long"][d.row.index];
-        const tm=TIER_META[k];
-        d.cell.styles.fillColor=tm.pdfRow;
-        d.cell.styles.textColor=tm.pdfText;
-        d.cell.styles.fontStyle="bold";
+        if(d.section==="body"){
+          const k=["short","medium","long"][d.row.index];
+          d.cell.styles.fontStyle="bold";
+          if(k){
+            const tm=TIER_META[k];
+            d.cell.styles.fillColor=tm.pdfRow;
+            d.cell.styles.textColor=tm.pdfText;
+          }else{
+            d.cell.styles.fillColor=[238,240,244];
+          }
+        }
+        if(d.section==="foot" && d.column.index>=1)d.cell.styles.halign="right";
       }
     }));
     const yLeft=doc.lastAutoTable.finalY;
