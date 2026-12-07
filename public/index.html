@@ -6974,6 +6974,14 @@ async function buildTripsPdf(ctx){
     doc.line(14,28,pw-14,28);
   }
 
+  const hdrPages=new Set();
+  function ensureHeader(){
+    const p=doc.internal.getNumberOfPages();
+    if(hdrPages.has(p))return;
+    hdrPages.add(p);
+    drawHeader();
+  }
+
   const base={
     theme:"grid",
     margin:{top:33,left:14,right:14,bottom:16},
@@ -6990,11 +6998,168 @@ async function buildTripsPdf(ctx){
     footStyles:{fillColor:[253,233,217],textColor:NAVY,fontStyle:"bold"},
     alternateRowStyles:{fillColor:[246,247,249]},
     didDrawPage:data=>{
-      drawHeader();
+      ensureHeader();
     }
   };
 
   let startY=36;
+
+  /* ÜST BLOK: prim özeti (tek şoför seçiliyken). Sefer listesi bunun altında devam eder. */
+  if(ctx.prim){
+    ensureHeader();
+    const pr=ctx.prim;
+    let kmP=0,fuelP=0;
+    try{kmP=Number(driverKmEarnings(pr.driverId,pr.start,pr.end))||0;}catch(e){console.warn("KM primi:",e);}
+    try{fuelP=Number(driverFuelEarnings(pr.driverId,pr.start,pr.end))||0;}catch(e){console.warn("Yakıt primi:",e);}
+    const tripP=totals.total;
+    const grand=tripP+kmP+fuelP;
+    const amts=optionsOf("amount").map(o=>Number(o.amount)).filter(n=>n>0).sort((a,b)=>a-b);
+    const tierAmts=amts.length===3 ? amts : [300,500,700];
+    const half=pw/2;
+    const usable=pw-28;
+
+    const small={
+      theme:"grid",
+      styles:{font:"Carlito",fontSize:9.5,cellPadding:2,lineColor:[208,213,219],lineWidth:0.1,textColor:[30,35,45],valign:"middle"},
+      headStyles:{fillColor:NAVY,textColor:255,fontStyle:"bold"},
+      footStyles:{fillColor:[253,233,217],textColor:NAVY,fontStyle:"bold"}
+    };
+
+    let y=startY;
+    doc.setFont("Carlito","bold");
+    doc.setFontSize(12);
+    doc.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+    doc.text("Prim özeti",14,y);
+    y+=3;
+
+    /* "9 × 300,00 = 2.700,00 TL" biçimi; tutarlar farklıysa ortak çarpan yazılmaz */
+    const formula=(rs,pick,fallbackUnit)=>{
+      const vals=rs.map(pick);
+      const sum=vals.reduce((a,b)=>a+b,0);
+      if(!rs.length)return "0 × "+money(fallbackUnit)+" = "+money(0)+" TL";
+      const uniq=Array.from(new Set(vals));
+      if(uniq.length===1)return rs.length+" × "+money(uniq[0])+" = "+money(sum)+" TL";
+      return rs.length+" sefer = "+money(sum)+" TL";
+    };
+    const byTier=k=>ctx.rows.filter(r=>r.tier===k);
+    const bRows=ctx.rows.filter(r=>Number(r.brandaFee||0)>0);
+
+    const tierBody=[
+      ["KISA",formula(byTier("short"),r=>Number(r.amount||0),tierAmts[0])],
+      ["ORTA",formula(byTier("medium"),r=>Number(r.amount||0),tierAmts[1])],
+      ["UZUN",formula(byTier("long"),r=>Number(r.amount||0),tierAmts[2])]
+    ];
+    if(bRows.length)tierBody.push(["BRANDA",formula(bRows,r=>Number(r.brandaFee||0),0)]);
+
+    doc.autoTable(Object.assign({},small,{
+      startY:y,
+      margin:{top:33,left:14,right:half+4},
+      head:[["Sefer türü","Hesap"]],
+      body:tierBody,
+      foot:[["TOPLAM",totals.count+" sefer      "+money(totals.total)+" TL"]],
+      showFoot:"lastPage",
+      columnStyles:{0:{cellWidth:28},1:{halign:"right"}},
+      didParseCell:d=>{
+        if(d.section==="body"){
+          const k=["short","medium","long"][d.row.index];
+          d.cell.styles.fontStyle="bold";
+          if(k){
+            const tm=TIER_META[k];
+            d.cell.styles.fillColor=tm.pdfRow;
+            d.cell.styles.textColor=tm.pdfText;
+          }else{
+            d.cell.styles.fillColor=[238,240,244];
+          }
+        }
+        if(d.section==="foot" && d.column.index===1)d.cell.styles.halign="right";
+      }
+    }));
+    const yLeft=doc.lastAutoTable.finalY;
+
+    doc.autoTable(Object.assign({},small,{
+      startY:y,
+      margin:{top:33,left:half+4,right:14},
+      head:[["Prim","Tutar (TL)"]],
+      body:[
+        ["Sefer primi",money(tripP)],
+        ["KM primi",money(kmP)],
+        ["Yakıt primi",money(fuelP)]
+      ],
+      foot:[["GENEL TOPLAM",money(grand)]],
+      showFoot:"lastPage",
+      columnStyles:{1:{halign:"right",fontStyle:"bold"}}
+    }));
+    const yRight=doc.lastAutoTable.finalY;
+
+    /* Ay başı / ay sonu km */
+    let kmS=null,kmE=null;
+    try{
+      const ms=String(pr.end||pr.start||"").slice(0,7)+"-01";
+      const {data:mk}=await supabaseClient.from("monthly_km_starts")
+        .select("start_km,end_km").eq("driver_id",pr.driverId).eq("month_start",ms).maybeSingle();
+      if(mk){
+        if(mk.start_km!=null)kmS=Number(mk.start_km);
+        if(mk.end_km!=null)kmE=Number(mk.end_km);
+      }
+    }catch(e){console.warn("Ay başı/sonu km:",e);}
+    if(!(kmS>0) || !(kmE>0)){
+      const ks=(records||[])
+        .filter(r=>r.driver_id===pr.driverId && !r.vehicle_change_id && Number(r.km||0)>0 &&
+          getRecordDate(r)>=pr.start && getRecordDate(r)<=pr.end)
+        .sort((a,b)=>getRecordDateTimeValue(a)-getRecordDateTimeValue(b));
+      if(ks.length){
+        if(!(kmS>0))kmS=Number(ks[0].km);
+        if(!(kmE>0))kmE=Number(ks[ks.length-1].km);
+      }
+    }
+    const kmTxt=v=>(v>0 ? formatNumber(v,0) : "—");
+
+    /* Yakıt: aldığın yakıt ÷ km × 100 = tüketim % (full'den full'e) */
+    const fp=getFuelPeriods(pr.driverId).filter(p=>dateInRange(p.endDate,pr.start,pr.end));
+    const dm=d=>d ? d.slice(8,10)+"."+d.slice(5,7)+"."+d.slice(0,4) : "—";
+    const fuelBody=fp.length
+      ? fp.map(p=>[
+          dm(p.startDate)+" → "+dm(p.endDate),
+          formatNumber(p.fuel,2)+" LT",
+          formatNumber(p.distance,0)+" KM",
+          p.distance>0 ? "%"+formatNumber(p.fuel/p.distance*100,2) : "—",
+          (p.kmPerLiter>0 && Number(fuelCoef||0)>0) ? money(p.kmPerLiter*Number(fuelCoef)) : "—"
+        ])
+      : [[{content:"Bu dönemde kapanan full-full yakıt dönemi yok. Yakıt primi bir sonraki \"Depo full yaptım\" kaydıyla hesaplanır.",colSpan:5,styles:{textColor:[110,118,130],fontStyle:"italic"}}]];
+
+    const y2=Math.max(yLeft,yRight)+5;
+    const fuelW=usable*0.64;
+
+    doc.autoTable(Object.assign({},small,{
+      startY:y2,
+      margin:{top:33,left:14,right:pw-14-fuelW},
+      head:[["Full aralığı (yakıt dönemi)","Yakıt","KM","Tüketim","Yakıt primi (TL)"]],
+      body:fuelBody,
+      columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right",fontStyle:"bold"},4:{halign:"right",fontStyle:"bold"}}
+    }));
+    const yFuel=doc.lastAutoTable.finalY;
+
+    doc.autoTable(Object.assign({},small,{
+      startY:y2,
+      margin:{top:33,left:14+fuelW+4,right:14},
+      head:[["Ay başı km","Ay sonu km","Toplam km"]],
+      body:[[kmTxt(kmS),kmTxt(kmE),(kmS>0 && kmE>=kmS) ? formatNumber(kmE-kmS,0) : "—"]],
+      styles:Object.assign({},small.styles,{halign:"right"}),
+      headStyles:Object.assign({},small.headStyles,{halign:"right"})
+    }));
+
+    startY=Math.max(yFuel,doc.lastAutoTable.finalY)+9;
+    if(startY>ph-45){
+      doc.addPage();
+      ensureHeader();
+      startY=36;
+    }
+    doc.setFont("Carlito","bold");
+    doc.setFontSize(12);
+    doc.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+    doc.text("Sefer listesi",14,startY);
+    startY+=3;
+  }
 
   /* şoför özeti */
   if(ctx.summary && ctx.summary.length){
@@ -7076,145 +7241,6 @@ async function buildTripsPdf(ctx){
       }
     }
   }));
-
-  /* prim özeti: sefer / km / yakıt primi + kısa-orta-uzun tutarları */
-  if(ctx.prim){
-    const pr=ctx.prim;
-    let kmP=0,fuelP=0;
-    try{kmP=Number(driverKmEarnings(pr.driverId,pr.start,pr.end))||0;}catch(e){console.warn("KM primi:",e);}
-    try{fuelP=Number(driverFuelEarnings(pr.driverId,pr.start,pr.end))||0;}catch(e){console.warn("Yakıt primi:",e);}
-    const tripP=totals.total;
-    const grand=tripP+kmP+fuelP;
-    const amts=optionsOf("amount").map(o=>Number(o.amount)).filter(n=>n>0).sort((a,b)=>a-b);
-    const tierAmts=amts.length===3 ? amts : [300,500,700];
-    const half=pw/2;
-
-    let y=doc.lastAutoTable.finalY+10;
-    if(y>ph-72){doc.addPage();drawHeader();y=36;}
-
-    doc.setFont("Carlito","bold");
-    doc.setFontSize(12);
-    doc.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
-    doc.text("Prim özeti",14,y);
-    y+=3;
-
-    const small={
-      theme:"grid",
-      styles:{font:"Carlito",fontSize:10,cellPadding:2.5,lineColor:[208,213,219],lineWidth:0.1,textColor:[30,35,45],valign:"middle"},
-      headStyles:{fillColor:NAVY,textColor:255,fontStyle:"bold"},
-      footStyles:{fillColor:[253,233,217],textColor:NAVY,fontStyle:"bold"}
-    };
-
-    const sumTier=k=>ctx.rows.filter(r=>r.tier===k).reduce((acc,r)=>acc+Number(r.amount||0),0);
-    const brandaUnit=totals.branda>0
-      ? totals.brandaFee/totals.branda
-      : Number((optionsOf("branda")[0]||{}).amount||0);
-
-    doc.autoTable(Object.assign({},small,{
-      startY:y,
-      margin:{left:14,right:half+4},
-      head:[["Sefer türü","Birim (TL)","Sefer","Toplam (TL)"]],
-      body:[
-        ["KISA",money(tierAmts[0]),String(totals.short),money(sumTier("short"))],
-        ["ORTA",money(tierAmts[1]),String(totals.medium),money(sumTier("medium"))],
-        ["UZUN",money(tierAmts[2]),String(totals.long),money(sumTier("long"))],
-        ["BRANDA",money(brandaUnit),String(totals.branda),money(totals.brandaFee)]
-      ],
-      foot:[["TOPLAM","",String(totals.count),money(totals.total)]],
-      showFoot:"lastPage",
-      columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"}},
-      didParseCell:d=>{
-        if(d.section==="body"){
-          const k=["short","medium","long"][d.row.index];
-          d.cell.styles.fontStyle="bold";
-          if(k){
-            const tm=TIER_META[k];
-            d.cell.styles.fillColor=tm.pdfRow;
-            d.cell.styles.textColor=tm.pdfText;
-          }else{
-            d.cell.styles.fillColor=[238,240,244];
-          }
-        }
-        if(d.section==="foot" && d.column.index>=1)d.cell.styles.halign="right";
-      }
-    }));
-    const yLeft=doc.lastAutoTable.finalY;
-
-    doc.autoTable(Object.assign({},small,{
-      startY:y,
-      margin:{left:half+4,right:14},
-      head:[["Prim","Tutar (TL)"]],
-      body:[
-        ["Sefer primi",money(tripP)],
-        ["KM primi",money(kmP)],
-        ["Yakıt primi",money(fuelP)]
-      ],
-      foot:[["GENEL TOPLAM",money(grand)]],
-      showFoot:"lastPage",
-      columnStyles:{1:{halign:"right",fontStyle:"bold"}}
-    }));
-    const yRight=doc.lastAutoTable.finalY;
-
-    /* Ay başı / ay sonu km */
-    let kmS=null,kmE=null;
-    try{
-      const ms=String(pr.end||pr.start||"").slice(0,7)+"-01";
-      const {data:mk}=await supabaseClient.from("monthly_km_starts")
-        .select("start_km,end_km").eq("driver_id",pr.driverId).eq("month_start",ms).maybeSingle();
-      if(mk){
-        if(mk.start_km!=null)kmS=Number(mk.start_km);
-        if(mk.end_km!=null)kmE=Number(mk.end_km);
-      }
-    }catch(e){console.warn("Ay başı/sonu km:",e);}
-    if(!(kmS>0) || !(kmE>0)){
-      const ks=(records||[])
-        .filter(r=>r.driver_id===pr.driverId && !r.vehicle_change_id && Number(r.km||0)>0 &&
-          getRecordDate(r)>=pr.start && getRecordDate(r)<=pr.end)
-        .sort((a,b)=>getRecordDateTimeValue(a)-getRecordDateTimeValue(b));
-      if(ks.length){
-        if(!(kmS>0))kmS=Number(ks[0].km);
-        if(!(kmE>0))kmE=Number(ks[ks.length-1].km);
-      }
-    }
-    let y2=Math.max(yLeft,yRight)+6;
-    if(y2>ph-34){doc.addPage();drawHeader();y2=34;}
-    const kmTxt=v=>(v>0 ? formatNumber(v,0) : "—");
-    doc.autoTable(Object.assign({},small,{
-      startY:y2,
-      margin:{left:14,right:14},
-      head:[["Ay başı km","Ay sonu km","Toplam km"]],
-      body:[[kmTxt(kmS),kmTxt(kmE),(kmS>0 && kmE>=kmS) ? formatNumber(kmE-kmS,0) : "—"]],
-      styles:Object.assign({},small.styles,{halign:"right"}),
-      headStyles:Object.assign({},small.headStyles,{halign:"right"})
-    }));
-
-    /* Yakıt primi detayı: full'den full'e litre ve km */
-    const coefNow=Number(fuelCoef||0);
-    const fp=getFuelPeriods(pr.driverId).filter(p=>dateInRange(p.endDate,pr.start,pr.end));
-    let y3=doc.lastAutoTable.finalY+6;
-    if(y3>ph-44){doc.addPage();drawHeader();y3=34;}
-    const dm=d=>d ? d.slice(8,10)+"."+d.slice(5,7)+"."+d.slice(0,4) : "—";
-    if(fp.length){
-      doc.autoTable(Object.assign({},small,{
-        startY:y3,
-        margin:{left:14,right:14},
-        head:[["Full aralığı (yakıt dönemi)","Km","Mazot (lt)","Km / lt","Yakıt primi (TL)"]],
-        body:fp.map(p=>[
-          dm(p.startDate)+" → "+dm(p.endDate),
-          formatNumber(p.distance,0),
-          money(p.fuel),
-          p.kmPerLiter>0 ? formatNumber(p.kmPerLiter,2) : "—",
-          (p.kmPerLiter>0 && coefNow>0) ? money(p.kmPerLiter*coefNow) : "—"
-        ]),
-        columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right",fontStyle:"bold"}}
-      }));
-    }else{
-      doc.setFont("Carlito","normal");
-      doc.setFontSize(9.5);
-      doc.setTextColor(110,118,130);
-      doc.text("Bu dönemde kapanan full-full yakıt dönemi yok. Yakıt primi, bir sonraki \"Depo full yaptım\" kaydıyla hesaplanır.",14,y3+4);
-    }
-  }
 
   /* alt bilgi + sayfa numaraları */
   const stamp=new Date().toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
