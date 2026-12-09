@@ -854,6 +854,68 @@ label[for="docEnhance"]{display:flex;align-items:center;justify-content:space-be
 @media(max-width:900px){.chat-dock{left:8px;right:8px;top:70px;bottom:8px;width:auto}.chat-launcher{right:14px;bottom:14px}}
 @media(max-width:600px){.filo-chat{padding:12px}.filo-chat-log{max-height:200px}}
 </style>
+<style id="glass-admin-theme">
+/* ===== Cam (glass) admin teması ===== */
+#adminApp{--glass:rgba(255,255,255,.045);--glass-2:rgba(255,255,255,.07);--gline:rgba(255,255,255,.09);--glow:0 10px 30px -8px rgba(244,123,32,.65);
+  background:radial-gradient(900px 600px at 85% 110%,rgba(244,123,32,.28),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(80,120,170,.22),transparent 60%),linear-gradient(160deg,#141b22,#0b0f13 60%,#120d0a);background-attachment:fixed;min-height:100vh}
+#adminApp .shell{gap:0}
+#adminApp .sidebar{margin:14px 0 14px 14px;height:calc(100vh - 28px);top:14px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid var(--gline);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);transition:width .25s ease,padding .25s ease}
+#adminApp .nav-label{font-size:10.5px;letter-spacing:.16em;color:rgba(255,255,255,.38);font-weight:700;padding:14px 12px 6px;font-family:ui-monospace,monospace}
+#adminApp .nav-item{position:relative;border-radius:12px;min-height:42px;color:rgba(238,241,244,.72);transition:background .2s,color .2s}
+#adminApp .nav-item:hover{background:var(--glass-2);color:#fff}
+#adminApp .nav-item.active{background:linear-gradient(135deg,#ff8a3d,#e8601a);color:#fff;box-shadow:var(--glow)}
+#adminApp .nav-badge{background:#ff7a3d;color:#fff;border-radius:999px;box-shadow:0 0 12px rgba(255,122,61,.7)}
+#adminApp .side-foot{border-top:1px solid var(--gline)}
+#adminApp .logout{border-radius:14px;background:linear-gradient(135deg,rgba(244,123,32,.25),rgba(244,123,32,.1));border:1px solid rgba(244,123,32,.35);color:#ffd9bf}
+.side-collapse{position:absolute;top:30px;right:-13px;width:26px;height:26px;border-radius:50%;border:0;background:#eef1f4;color:#111;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4);z-index:5}
+.side-collapse svg{width:14px;height:14px;transition:transform .25s}
+#adminApp .content-bar{background:transparent;padding:22px 28px 10px}
+#adminApp .content-bar::after{display:none}
+#adminApp .page-title{font-size:28px;font-weight:700;letter-spacing:-.01em}
+#adminApp .page-sub{display:block;font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px;font-family:var(--font)}
+#adminApp .icon-btn{border-radius:999px;background:var(--glass);border:1px solid var(--gline);backdrop-filter:blur(12px)}
+#adminApp .icon-btn:hover{background:var(--glass-2)}
+#adminApp .period-bar,#adminApp .views{padding-left:28px;padding-right:28px}
+#adminApp .date-range-button,#adminApp .btn-primary{border-radius:999px;background:linear-gradient(135deg,#ff8a3d,#e8601a);box-shadow:var(--glow);border:0;color:#fff}
+#adminApp input,#adminApp select{background:rgba(0,0,0,.25);border-color:var(--gline);border-radius:12px}
+#adminApp .btn-secondary{border-radius:999px;background:var(--glass);border:1px solid var(--gline)}
+#adminApp .panel,#adminApp .admin-card{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.025));border:1px solid var(--gline);border-radius:22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 14px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+#adminApp .stats{background:transparent;border:0;gap:14px;overflow:visible}
+#adminApp .stat{position:relative;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid var(--gline);backdrop-filter:blur(18px);box-shadow:0 12px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.07);padding:16px 18px 18px}
+#adminApp .stat-label{display:flex;align-items:center;gap:10px;font-size:12.5px;color:rgba(238,241,244,.8)}
+#adminApp .stat-label::before{content:"";width:26px;height:26px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,#ff9a45,#e8601a);box-shadow:0 4px 12px rgba(244,123,32,.45)}
+#adminApp .stat:nth-child(4n+2) .stat-label::before{background:linear-gradient(135deg,#c7c9ff,#8c8fe0);box-shadow:0 4px 12px rgba(140,143,224,.4)}
+#adminApp .stat:nth-child(4n+3) .stat-label::before{background:linear-gradient(135deg,#ffe066,#f5b700);box-shadow:0 4px 12px rgba(245,183,0,.4)}
+#adminApp .stat:nth-child(4n) .stat-label::before{background:linear-gradient(135deg,#7ee0b5,#2fae7a);box-shadow:0 4px 12px rgba(47,174,122,.4)}
+#adminApp .stat-value{font-size:30px;letter-spacing:-.02em}
+#adminApp .overview-donut{width:170px;height:170px;box-shadow:0 0 40px rgba(244,123,32,.25)}
+#adminApp .overview-donut-center{width:128px;height:128px;background:#141a20;box-shadow:inset 0 2px 10px rgba(0,0,0,.5)}
+#adminApp .overview-donut-center strong{color:#fff;font-size:26px}
+#adminApp .overview-donut-legend div{padding:10px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--gline)}
+#adminApp .adblue-key{background:#8c8fe0}
+#adminApp table{border-collapse:separate;border-spacing:0}
+#adminApp .table-wrap{border-radius:16px}
+#adminApp th{background:rgba(255,255,255,.04)}
+@media(min-width:901px){
+  #adminApp .sidebar.collapsed{width:78px;padding-left:12px;padding-right:12px}
+  #adminApp .sidebar.collapsed .nav-item{font-size:0;justify-content:center;padding:0}
+  #adminApp .sidebar.collapsed .nav-item .ic{width:20px;height:20px}
+  #adminApp .sidebar.collapsed .nav-badge{position:absolute;top:4px;right:6px;font-size:9px;min-width:14px;height:14px;padding:0 3px;line-height:14px}
+  #adminApp .sidebar.collapsed .nav-label,#adminApp .sidebar.collapsed .live span,#adminApp .sidebar.collapsed .logout{display:none}
+  #adminApp .sidebar.collapsed .nav-label+.nav-item{margin-top:12px}
+  #adminApp .sidebar.collapsed .side-brand{overflow:hidden;padding-left:4px;padding-right:4px}
+  #adminApp .sidebar.collapsed .live{justify-content:center}
+  #adminApp .sidebar.collapsed .side-collapse svg{transform:rotate(180deg)}
+}
+@media(max-width:900px){.side-collapse{display:none}#adminApp .sidebar{margin:0;height:100vh;top:0;border-radius:0 24px 24px 0}#adminApp .content-bar,#adminApp .period-bar,#adminApp .views{padding-left:16px;padding-right:16px}}
+</style>
+<script>
+function toggleSideCollapse(){var s=document.getElementById("sidebar");if(!s)return;var c=s.classList.toggle("collapsed");try{localStorage.setItem("filoraSideCollapsed",c?"1":"0")}catch(e){}}
+document.addEventListener("DOMContentLoaded",function(){
+  try{if(localStorage.getItem("filoraSideCollapsed")==="1")document.getElementById("sidebar").classList.add("collapsed")}catch(e){}
+  var t=document.getElementById("viewTitle");if(t&&!document.getElementById("pageSub")){var d=new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"});var w=document.createElement("div");w.style.flex="1";w.style.minWidth="0";t.parentNode.insertBefore(w,t);w.appendChild(t);var s=document.createElement("span");s.id="pageSub";s.className="page-sub";s.textContent=d.charAt(0).toUpperCase()+d.slice(1)+" · FILORA";w.appendChild(s)}
+});
+</script>
 </head>
 
 <body>
@@ -1527,7 +1589,9 @@ label[for="docEnhance"]{display:flex;align-items:center;justify-content:space-be
         <div class="logo-word" role="img" aria-label="FILORA — Filo yönetim &amp; takip"></div>
       </div>
 
+      <button type="button" class="side-collapse" onclick="toggleSideCollapse()" aria-label="Menüyü daralt" title="Menüyü daralt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
       <nav class="side-nav">
+        <div class="nav-label">ANA MENÜ</div>
         <button type="button" class="nav-item active" data-view="overview" onclick="showAdminView('overview')">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
           Genel bakış
@@ -1561,6 +1625,7 @@ label[for="docEnhance"]{display:flex;align-items:center;justify-content:space-be
           Yedek araçlar
           <span class="nav-badge hidden" id="navBadgeAlt"></span>
         </button>
+        <div class="nav-label">YÖNETİM</div>
         <button type="button" class="nav-item" data-view="secenekler" onclick="showAdminView('secenekler')">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
           Sefer seçenekleri
