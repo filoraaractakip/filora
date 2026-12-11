@@ -7203,17 +7203,27 @@ async function buildTripsPdf(ctx){
     startY+=3;
   }
 
+  /* Yedek araçla yapılan seferler PDF'te belirtilir */
+  const hasAlt=ctx.rows.some(r=>r.altPlate);
+  const showCar=hasAlt && !ctx.withDriver;
+  const carCol=ctx.withDriver ? 3 : (showCar ? 2 : -1);
+  const carText=r=>r.altPlate ? r.altPlate+" (Yedek)" : (r.plate || "—");
+
   const head=ctx.withDriver
     ? ["#","Tarih","Şoför","Plaka","Yükleme yeri","Boşaltma ili","Boşaltma ilçesi","Firma","Tür","Tutar","Branda","Toplam"]
-    : ["#","Tarih","Yükleme yeri","Boşaltma ili","Boşaltma ilçesi","Firma","Tür","Tutar","Branda","Toplam"];
+    : (showCar
+        ? ["#","Tarih","Araç","Yükleme yeri","Boşaltma ili","Boşaltma ilçesi","Firma","Tür","Tutar","Branda","Toplam"]
+        : ["#","Tarih","Yükleme yeri","Boşaltma ili","Boşaltma ilçesi","Firma","Tür","Tutar","Branda","Toplam"]);
 
   const n=head.length;
 
   const body=ctx.rows.map((r,i)=>{
     const tail=[TIER_META[r.tier].label,money(r.amount),r.brandaFee>0 ? money(r.brandaFee) : "—",money(r.total)];
     return ctx.withDriver
-      ? [String(i+1),fmtDate(r.date),r.driver,(r.altPlate || r.plate),r.load,r.city,r.district,r.company,...tail]
-      : [String(i+1),fmtDate(r.date),r.load,r.city,r.district,r.company,...tail];
+      ? [String(i+1),fmtDate(r.date),r.driver,carText(r),r.load,r.city,r.district,r.company,...tail]
+      : (showCar
+          ? [String(i+1),fmtDate(r.date),carText(r),r.load,r.city,r.district,r.company,...tail]
+          : [String(i+1),fmtDate(r.date),r.load,r.city,r.district,r.company,...tail]);
   });
 
   const foot=[[
@@ -7228,6 +7238,7 @@ async function buildTripsPdf(ctx){
   colStyles[n-3]={halign:"right"};
   colStyles[n-2]={halign:"right"};
   colStyles[n-1]={halign:"right",fontStyle:"bold"};
+  if(showCar)colStyles[2]={cellWidth:34};
 
   doc.autoTable(Object.assign({},base,{
     startY:startY,
@@ -7242,6 +7253,10 @@ async function buildTripsPdf(ctx){
       if(!r)return;
       const tm=TIER_META[r.tier];
       data.cell.styles.fillColor=tm.pdfRow;
+      if(carCol>=0 && data.column.index===carCol && r.altPlate){
+        data.cell.styles.fontStyle="bold";
+        data.cell.styles.textColor=[176,84,0];
+      }
       if(data.column.index===n-4 || data.column.index===n-3){
         data.cell.styles.fillColor=tm.pdfStrong;
         data.cell.styles.textColor=tm.pdfText;
@@ -7249,6 +7264,16 @@ async function buildTripsPdf(ctx){
       }
     }
   }));
+
+  if(hasAlt){
+    const yy=doc.lastAutoTable.finalY+5;
+    if(yy<ph-18){
+      doc.setFont("Carlito","normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(176,84,0);
+      doc.text("(Yedek) = yedek araçla yapılan sefer",14,yy);
+    }
+  }
 
   /* alt bilgi + sayfa numaraları */
   const stamp=new Date().toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
