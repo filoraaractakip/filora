@@ -564,12 +564,17 @@ textarea{display:block;width:100%;min-height:92px;padding:11px 13px;background:v
 #loginScreen{position:relative;display:block;min-height:100vh;min-height:100dvh;padding:0;overflow:hidden;background:var(--bg)}
 .login-bgblur{position:fixed;inset:-40px;z-index:0;background:var(--login-img) 48% top/cover no-repeat;filter:blur(30px) brightness(.34) saturate(1.25);pointer-events:none;animation:loginBgDrive 18s ease-in-out infinite alternate}
 .login-wrap{position:relative;z-index:1;width:min(560px,100%);margin:0 auto;padding:0 0 28px}
-.login-hero{position:relative;width:100%;aspect-ratio:1024/655;background:var(--login-img) center top/100% 100% no-repeat;-webkit-mask-image:none;mask-image:none}
-.login-hero::after{content:none}
+.login-hero{position:relative;width:100%;aspect-ratio:1024/655;background:var(--login-img) center top/100% 100% no-repeat;overflow:hidden;-webkit-mask-image:none;mask-image:none}
+.login-hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to bottom,transparent 86%,rgba(16,20,23,.92) 100%)}
+.hl{position:absolute;z-index:2;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:0;background:radial-gradient(circle,rgba(255,250,225,.95) 0,rgba(255,236,170,.55) 14%,rgba(255,220,140,.18) 38%,transparent 68%);animation:hlFlash 5s linear infinite}
+.hl.a{left:66.4%;top:91%}.hl.b{left:83.8%;top:91.5%}
+.hl.m{width:9%;left:66.9%;top:61.5%;animation-name:hlMark}.hl.n{width:9%;left:83.2%;top:62.3%;animation-name:hlMark}
+@keyframes hlFlash{0%,30%{opacity:0}31%,36%{opacity:1}37%,41%{opacity:0}42%,47%{opacity:1}48%,52%{opacity:0}53%,58%{opacity:1}59%,100%{opacity:0}}
+@keyframes hlMark{0%,30%{opacity:0}31%,36%{opacity:.9}37%,41%{opacity:.2}42%,47%{opacity:.9}48%,52%{opacity:.2}53%,58%{opacity:.9}59%,100%{opacity:0}}
 @keyframes loginTruckDrive{0%{background-position:46% top;transform:translateX(-1px)}45%{background-position:51% top;transform:translateX(0)}100%{background-position:56% top;transform:translateX(1px)}}
 @keyframes loginBgDrive{0%{background-position:45% 50%}100%{background-position:55% 50%}}
 @keyframes loginRoadMotion{0%{transform:translateX(-18%);opacity:.15}50%{opacity:.48}100%{transform:translateX(18%);opacity:.15}}
-@media(prefers-reduced-motion:reduce){.login-bgblur,.login-hero,.login-hero::after{animation:none!important}.login-hero{background-position:50% top}}
+@media(prefers-reduced-motion:reduce){.hl{animation:none!important}.login-bgblur,.login-hero,.login-hero::after{animation:none!important}.login-hero{background-position:50% top}}
 .login-card{position:relative;margin:0 18px 0;padding:24px 22px 22px;border-radius:18px;background:rgba(13,17,21,.84);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(244,123,32,.5);box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 44px rgba(244,123,32,.10)}
 .login-title{display:flex;align-items:center;gap:12px;margin-bottom:20px;font-size:23px}
 .login-title .ic{width:26px;height:26px;color:var(--orange)}
@@ -594,7 +599,7 @@ textarea{display:block;width:100%;min-height:92px;padding:11px 13px;background:v
 .login-tagline{display:flex;align-items:center;justify-content:center;gap:12px;margin:26px 18px 0;color:var(--orange);font-style:italic;font-size:17px;text-align:center}
 .login-tagline i{flex:1;max-width:48px;height:1px;background:var(--orange);opacity:.8}
 @media(max-width:420px){
-  .login-card{margin:-24px 12px 0;padding:20px 16px 18px}
+  .login-card{margin:8px 12px 0;padding:20px 16px 18px}
   .login-title{font-size:21px}
   .login-features{margin:22px 4px 0}
   .login-features b{font-size:14px}
@@ -865,7 +870,7 @@ label[for="docEnhance"]{display:flex;align-items:center;justify-content:space-be
   <div class="login-bgblur" aria-hidden="true"></div>
   <div class="login-wrap">
 
-    <div class="login-hero" role="img" aria-label="FILORA — Filo Yönetim &amp; Takip. Filonuz her zaman kontrolünüzde."></div>
+    <div class="login-hero" role="img" aria-label="FILORA — Filo Yönetim &amp; Takip. Filonuz her zaman kontrolünüzde."><span class="hl m"></span><span class="hl n"></span><span class="hl a"></span><span class="hl b"></span></div>
 
     <div class="login-card">
       <h1 class="login-title">
@@ -6038,9 +6043,12 @@ async function saveTrip(){
 
   const fee=tripForm.branda ? getBrandaFee() : 0;
 
+  if(btn.disabled)return;
   btn.disabled=true;
 
-  const {error}=await supabaseClient
+  let error=null;
+  try{
+  ({error}=await supabaseClient
     .from("trips")
     .insert({
       driver_id:currentUser.id,
@@ -6055,9 +6063,12 @@ async function saveTrip(){
       branda_fee:fee,
       total:tripForm.amount+fee,
       ...(activeChange() ? {alt_plate:activeChange().plate,vehicle_change_id:activeChange().id} : {})
-    });
-
-  btn.disabled=false;
+    }));
+  }catch(e){
+    error=e;
+  }finally{
+    btn.disabled=false;
+  }
 
   if(error){
     console.error(error);
@@ -6070,18 +6081,44 @@ async function saveTrip(){
     return;
   }
 
-  tripForm.branda=false;
-  tripForm.company="";
-  document.getElementById("tripBranda").checked=false;
-  document.getElementById("tripCompany").value="";
-  updateTripTotal();
+  // Yeni kayıt için formu tamamen sıfırla
+  resetTripForm();
 
   showStatus("tripStatus","Sefer kaydedildi.","success");
+  clearTimeout(window._tripStatusTimer);
+  window._tripStatusTimer=setTimeout(()=>showStatus("tripStatus","",""),4000);
 
   driverTripMonth=date.slice(0,7);
 
-  await loadDriverTrips();
-  renderDriverTrips();
+  try{
+    await loadDriverTrips();
+    renderDriverTrips();
+  }catch(e){
+    console.error("Sefer listesi yenilenemedi:",e);
+  }
+}
+
+function resetTripForm(){
+  const load=optionsOf("load");
+  const amt=optionsOf("amount");
+
+  tripForm={
+    load:load.length===1 ? load[0].label : "",
+    city:"",
+    district:"",
+    company:"",
+    amount:amt.length===1 ? Number(amt[0].amount) : 0,
+    branda:false
+  };
+
+  const br=document.getElementById("tripBranda");
+  if(br)br.checked=false;
+
+  const co=document.getElementById("tripCompany");
+  if(co)co.value="";
+
+  renderTripForm();
+  initializeTripDate();
 }
 
 /* =========================================================
@@ -7774,8 +7811,9 @@ function renderAdminDriverEarnings(){
   if(!tbody)return;
   const start=adminStartDate,end=adminEndDate;
   let totalFuel=0,totalKm=0,totalTrip=0;
+  const activeProfiles=profiles.filter(p=>p.active===true);
 
-  tbody.innerHTML=profiles.map(p=>{
+  tbody.innerHTML=activeProfiles.map(p=>{
     const fuel=driverFuelEarnings(p.id,start,end);
     const km=driverKmEarnings(p.id,start,end);
     const trip=driverTripEarnings(p.id,start,end);
@@ -7794,7 +7832,7 @@ function renderAdminDriverEarnings(){
   const period=document.getElementById("driverEarningsAdminPeriod");
   if(period)period.textContent=(start||end) ? `${start||"—"} → ${end||"—"}` : "Tüm dönem";
   const note=document.getElementById("driverEarningsAdminNote");
-  if(note)note.textContent=`Yakıt katsayısı ${formatNumber(fuelCoef,2)} (km÷lt × katsayı) · KM oranı ${formatNumber(kmRate,2)} TL/km · ${profiles.length} şoför`;
+  if(note)note.textContent=`Yakıt katsayısı ${formatNumber(fuelCoef,2)} (km÷lt × katsayı) · KM oranı ${formatNumber(kmRate,2)} TL/km · ${activeProfiles.length} şoför`;
 
   const months=buildAdminEarningsMonths(start,end);
   renderEarningsLineChartTo("adminEarningsLineChart",months);
@@ -7817,7 +7855,7 @@ function buildAdminEarningsMonths(start,end){
     const me=`${y}-${m}-${String(monthEnd.getDate()).padStart(2,"0")}`;
     const a=ms<s?s:ms, b=me>e?e:me;
     let fuel=0,km=0,trip=0;
-    profiles.forEach(p=>{fuel+=driverFuelEarnings(p.id,a,b);km+=driverKmEarnings(p.id,a,b);trip+=driverTripEarnings(p.id,a,b);});
+    profiles.filter(p=>p.active===true).forEach(p=>{fuel+=driverFuelEarnings(p.id,a,b);km+=driverKmEarnings(p.id,a,b);trip+=driverTripEarnings(p.id,a,b);});
     arr.push({label:cur.toLocaleDateString("tr-TR",{month:"short"}).replace(".",""),start:a,end:b,fuel,km,trip,total:fuel+km+trip});
     cur.setMonth(cur.getMonth()+1);
   }
@@ -9926,6 +9964,15 @@ function showDriverTab(tab){
   toggleDriverSidebar(false);
   window.scrollTo(0,0);
 
+
+  if(tab==="trip"){
+    clearTimeout(window._tripStatusTimer);
+    showStatus("tripStatus","","");
+    const sb=document.getElementById("saveTripButton");
+    if(sb)sb.disabled=false;
+    initializeTripDate();
+    renderTripForm();
+  }
 
   if(tab==="earnings"){
     renderDriverEarnings();
