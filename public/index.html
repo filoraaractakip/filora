@@ -859,6 +859,491 @@ label[for="docEnhance"]{display:flex;align-items:center;justify-content:space-be
 @media(max-width:900px){.chat-dock{left:8px;right:8px;top:70px;bottom:8px;width:auto}.chat-launcher{right:14px;bottom:14px}}
 @media(max-width:600px){.filo-chat{padding:12px}.filo-chat-log{max-height:200px}}
 </style>
+
+<style id="filora-kinetic-glass">
+/* FILORA | Panel Pro: CSS-only, original login and application logic untouched. */
+:is(#adminApp,#driverApp),body:has(:is(#adminApp,#driverApp):not(.hidden)) :is(.modal,.toast,.admin-persistent-notify-wrap){
+ --orange:#f6b34f;--orange-hi:#ffd18b;--ink:#211604;
+ --bg:#0c111b;--bar:#111a28;--panel:#182334;--panel-2:#202d40;--field:#101a29;--line:#344255;
+ --text:#f1f4fa;--muted:#aebdd0;--green:#64d9a1;--red:#ff8793;
+ --pro-surface:linear-gradient(140deg,rgba(42,57,77,.88),rgba(22,32,48,.96) 65%);
+ --pro-edge:rgba(157,181,211,.19);--pro-shadow:0 8px 22px #0003,inset 0 1px 0 #ffffff09;
+ color:var(--text);color-scheme:dark;
+}
+:is(#adminApp,#driverApp){
+ background:radial-gradient(ellipse at 85% 0%,#223b513f 0,transparent 46%),radial-gradient(ellipse at 15% 10%,#b86b1922 0,transparent 38%),#0c111b;
+ min-height:100vh;
+}
+:is(#adminApp,#driverApp) .sidebar{
+ background:linear-gradient(172deg,#202b3b 0%,#121c2a 46%,#101722 100%);border-right:1px solid #344457;
+ box-shadow:12px 0 40px #0003;padding:20px 13px 14px;
+}
+:is(#adminApp,#driverApp) .side-brand{margin-bottom:18px;padding:6px 12px 17px;border-bottom:1px solid #ffffff12}
+:is(#adminApp,#driverApp) .side-nav{gap:4px;scrollbar-width:thin;scrollbar-color:#46566e transparent}
+:is(#adminApp,#driverApp) .nav-item{
+ position:relative;padding:10px 12px;min-height:43px;border-radius:10px;color:#aebed0;
+ border:1px solid transparent;transition:background .18s,border-color .18s,color .18s,transform .18s;font-weight:600;
+}
+:is(#adminApp,#driverApp) .nav-item .ic{width:19px;height:19px;color:#93a9c2;flex-shrink:0}
+:is(#adminApp,#driverApp) .nav-item:hover{background:#2b3b50;color:#fff;border-color:#40536c;transform:translateX(2px)}
+:is(#adminApp,#driverApp) .nav-item.active{background:linear-gradient(100deg,#704d263f,#2b3543 100%);color:#ffd28a;border:1px solid #b8874748;box-shadow:inset 3px 0 #ffc46c,0 4px 12px #0002}
+:is(#adminApp,#driverApp) .nav-item.active .ic{color:#ffc46c}
+:is(#adminApp,#driverApp) .nav-badge{background:#f6be70;color:#2b1902}
+:is(#adminApp,#driverApp) .side-foot{border-top:1px solid #ffffff14;padding-top:12px}
+#driverApp .side-user{border:1px solid #566a8060;background:linear-gradient(140deg,#29394d,#1b2839);padding:13px 12px;margin:0 0 14px;border-radius:13px}
+#driverApp .side-user strong{font-size:16px;color:#f6f8fc}
+:is(#adminApp,#driverApp) .content-bar{
+ background:linear-gradient(100deg,#172436f2,#101a29ee);backdrop-filter:blur(18px);border-bottom:1px solid #3e52676d;
+ padding:19px 26px;box-shadow:0 5px 24px #0002;min-height:76px;
+}
+:is(#adminApp,#driverApp) .content-bar::after{background:none!important;height:0!important}
+:is(#adminApp,#driverApp) .content-bar .page-title{font-size:clamp(23px,2.1vw,31px);letter-spacing:-.5px;font-weight:700;color:#f7f9fe}
+:is(#adminApp,#driverApp) .content-bar .page-title::before{content:"";display:inline-block;width:4px;height:.78em;background:#ffc06d;border-radius:5px;margin-right:11px;box-shadow:0 0 14px #ffb55555;vertical-align:.04em}
+:is(#adminApp,#driverApp) .views{padding:20px 24px 0}
+#driverApp .driver-views{max-width:1160px;margin-inline:auto}
+:is(#adminApp,#driverApp) .panel-head{align-items:center;margin-bottom:18px;gap:10px;flex-wrap:wrap}
+:is(#adminApp,#driverApp) .panel-head h2{font-size:20px;line-height:1.25;font-weight:700;color:#f4f7fc}
+:is(#adminApp,#driverApp) .panel-head span,:is(#adminApp,#driverApp) .page-subtitle{color:#aebed1}
+:is(#adminApp,#driverApp) :is(.panel,.admin-card,.earn-chart-card,.earn-detail-card,.vehicle-status-card,.fuel-total-box,.chat-dock,.admin-notify-panel){
+ background:var(--pro-surface)!important;border:1px solid var(--pro-edge)!important;border-top-color:#62768e70!important;
+ border-radius:16px;box-shadow:var(--pro-shadow);color:var(--text);
+}
+:is(#adminApp,#driverApp) :is(.panel,.admin-card){padding:20px}
+:is(#adminApp,#driverApp) .panel-head h2::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;background:#f6b34f;margin-right:9px;vertical-align:.15em;box-shadow:0 0 10px #f6b34f48}
+:is(#adminApp,#driverApp) .stats{background:none;border:0;border-radius:0;overflow:visible;gap:12px}
+:is(#adminApp,#driverApp) .stat{
+ position:relative;min-height:106px;padding:16px 16px 16px 18px;border:1px solid var(--pro-edge);
+ border-top-color:#6d819966;border-radius:14px;overflow:hidden;background:var(--pro-surface);box-shadow:var(--pro-shadow);
+}
+:is(#adminApp,#driverApp) .stat::after{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:linear-gradient(90deg,transparent,#f9d4a77a,transparent);pointer-events:none}
+:is(#adminApp,#driverApp) .stat-label{color:#b5c6da;font-size:13px;font-weight:600;letter-spacing:.1px}
+:is(#adminApp,#driverApp) .stat-value{font-size:clamp(25px,2.4vw,35px);color:#f5f7fb;line-height:1.12;letter-spacing:-.8px;white-space:normal}
+:is(#adminApp,#driverApp) .stat-value small{color:#a6b9cd;font-size:12px;letter-spacing:0}
+#adminApp #view-overview>.stats:first-child .stat{padding-left:17px;border-left:3px solid #f6b34f}
+#adminApp #view-overview>.stats:first-child .stat:nth-child(2){border-left-color:#7daffb}
+#adminApp #view-overview>.stats:first-child .stat:nth-child(3){border-left-color:#6fdbc0}
+#adminApp #view-overview>.stats:first-child .stat:nth-child(4){border-left-color:#b7a2ff}
+#adminApp #view-overview .overview-donut-wrap{gap:24px;padding:12px 0;min-height:174px}
+#adminApp .overview-donut{box-shadow:0 0 28px #ecaa3930,inset 0 0 0 1px #ffffff21;border-radius:50%}
+#adminApp .overview-donut-center{background:#192538!important}
+#adminApp .overview-donut-legend{gap:12px}
+#adminApp .donut-key{border-radius:50%;box-shadow:0 0 10px currentColor}
+#adminApp #view-overview .stats-3 .stat{min-height:96px}
+#adminApp .period-bar{
+ padding:16px 24px 0;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+ align-items:end;
+}
+#adminApp .period-bar .month-step{margin:0 0 2px;gap:8px}
+:is(#adminApp,#driverApp) .month-step b{color:#e6edf7}
+:is(#adminApp,#driverApp) .date-range-group label,:is(#adminApp,#driverApp) .field>label,:is(#adminApp,#driverApp) .field-label{color:#d0dcec;font-weight:650}
+:is(#adminApp,#driverApp) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea),
+body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){
+ background-color:#101b2b;border:1px solid #42556c;border-radius:11px;color:#f0f4fa;box-shadow:inset 0 2px 5px #0002;
+ transition:border-color .16s,box-shadow .16s;min-height:46px;
+}
+:is(#adminApp,#driverApp) :is(input,textarea)::placeholder{color:#8194aa}
+:is(#adminApp,#driverApp) :is(input:not([type=checkbox]),select,textarea):focus,body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal :is(input,select,textarea):focus{
+ outline:none;border-color:#efb663;box-shadow:0 0 0 3px #efb66325;
+}
+:is(#adminApp,#driverApp) :is(.btn-orange,.date-range-button,.filo-chat-send,.chat-launcher),
+body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal .btn-orange{
+ background:linear-gradient(180deg,#ffd18c,#f8b24b);color:#241704;border:1px solid #ffe0a799;
+ border-radius:11px;box-shadow:0 4px 0 #a46522,0 7px 18px #f4ad3b27,inset 0 1px 0 #fff8;
+ font-weight:750;transition:filter .16s,transform .16s,box-shadow .16s;min-height:44px;
+}
+:is(#adminApp,#driverApp) :is(.btn-secondary,.icon-btn,.photo-btn,.logout,.filo-chat-chip,.admin-notify-enable),
+body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal :is(.btn-secondary,.icon-btn,.photo-btn){
+ background:linear-gradient(180deg,#304056,#202e41);color:#e5eefb;border:1px solid #60748c80;
+ border-radius:10px;box-shadow:0 3px 0 #0b1421,0 5px 10px #0002,inset 0 1px 0 #fff1;
+ transition:filter .16s,transform .16s,box-shadow .16s;
+}
+:is(#adminApp,#driverApp) button:enabled:hover{filter:brightness(1.13)}
+:is(#adminApp,#driverApp) button:enabled:active{transform:translateY(2px);box-shadow:none}
+:is(#adminApp,#driverApp) button:focus-visible{outline:2px solid #ffd28c;outline-offset:3px}
+:is(#adminApp,#driverApp) button:disabled{filter:none;opacity:.55;cursor:not-allowed}
+:is(#adminApp,#driverApp) .btn-orange.btn-sm{min-height:38px;padding:8px 15px}
+:is(#adminApp,#driverApp) .icon-btn{min-width:40px;min-height:40px}
+:is(#adminApp,#driverApp) .photo-btn{min-height:46px}
+:is(#adminApp,#driverApp) .photo-btn.secondary{background:linear-gradient(180deg,#25364a,#1c293a)}
+:is(#adminApp,#driverApp) .segmented{background:#0e1725;border:1px solid #3c5069;padding:5px;gap:7px;border-radius:13px}
+#driverApp .segmented{grid-template-columns:repeat(2,minmax(0,1fr))}
+:is(#adminApp,#driverApp) .record-type-btn{min-height:46px;border:1px solid transparent;border-radius:9px;color:#c0cddd}
+:is(#adminApp,#driverApp) .record-type-btn.active{background:linear-gradient(150deg,#ffd594,#f4aa42);color:#241704;box-shadow:0 3px 10px #f5b04f27;border-color:#ffda9a}
+:is(#adminApp,#driverApp) .switch-row{background:#142235;border:1px solid #40516a;border-radius:12px;padding:12px}
+:is(#adminApp,#driverApp) .switch-text small{color:#acbbce}
+:is(#adminApp,#driverApp) .switch:checked{background:#efb45b}
+#driverApp .vehicle-status-card{padding:16px 20px;margin-bottom:16px}
+#driverApp .vehicle-status-card.available{background:linear-gradient(120deg,#123c36,#1b323a)!important;border-color:#62d9aa75!important}
+#driverApp .vehicle-status-title{color:#f1f5fc;font-size:18px}
+#driverApp .vehicle-status-sub{color:#bccce0}
+#driverApp .vehicle-status-button{background:linear-gradient(180deg,#50dba1,#2ba878);color:#092d21;box-shadow:0 4px 0 #196448,0 5px 15px #4ed9a326;border:1px solid #8de7c4;border-radius:10px;min-height:44px}
+#driverApp .vehicle-status-button:disabled{opacity:.65}
+:is(#adminApp,#driverApp) .filo-chat-open{color:#b0f0d5;background:#245543;border:1px solid #559b7c;min-height:38px}
+:is(#adminApp,#driverApp) :is(.table-wrap,.earn-table-wrap){border:1px solid #42536a;border-radius:12px;margin:0;overflow-x:auto;background:#101c2b}
+:is(#adminApp,#driverApp) table{border-collapse:collapse;width:100%}
+:is(#adminApp,#driverApp) th{background:#25354b;color:#d0dfef;font-weight:700;border-bottom:1px solid #52657e;padding:14px 12px}
+:is(#adminApp,#driverApp) td{border-bottom:1px solid #39485e75;padding:13px 12px;color:#e3ebf5}
+:is(#adminApp,#driverApp) tbody tr:nth-child(even){background:#23314866}
+:is(#adminApp,#driverApp) tbody tr:hover{background:#34486280}
+:is(#adminApp,#driverApp) :is(.driver-row,.record-row,.trip-row,.leave-row,.doc-row,.announcement-row,.option-row,.vehicle-row){border-bottom-color:#40516a}
+:is(#adminApp,#driverApp) :is(.earn-card,.earn-chart-card,.earn-detail-card){border:1px solid #52647c70!important;border-radius:14px;background:var(--pro-surface)!important;box-shadow:var(--pro-shadow);color:#f0f4fa!important}
+:is(#adminApp,#driverApp) .earn-card.total-card{background:linear-gradient(130deg,#71502766,#2b3443)!important;border-color:#d5a05b80!important}
+:is(#adminApp,#driverApp) .earn-icon{border:1px solid #ffffff25}
+:is(#adminApp,#driverApp) .earn-value{color:#f5f8ff!important}
+:is(#adminApp,#driverApp) .earn-note{color:#b0c2d8!important}
+:is(#adminApp,#driverApp) .earn-chart-head h3{color:#eef4fd}
+:is(#adminApp,#driverApp) .admin-notify-panel-head strong,:is(#adminApp,#driverApp) .admin-notify-item strong{color:#f0f4fa}
+#adminApp .admin-notify-item{background:#1b2a3d;border-color:#41546b;color:#e5effa}
+#adminApp .admin-notify-item.unread{background:#183e36;border-color:#408b6a}
+#adminApp :is(.admin-notify-item span,.admin-notify-empty){color:#b1c1d5}
+:is(#adminApp,#driverApp) .chat-dock-head{background:#26374e}
+:is(#adminApp,#driverApp) .chat-dock-body{background:#162338}
+:is(#adminApp,#driverApp) .chat-launcher{border-radius:15px}
+body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal .modal-card{background:linear-gradient(140deg,#26384e,#152235);border:1px solid #5a6f88;border-radius:17px;box-shadow:0 26px 70px #0008}
+body:has(:is(#adminApp,#driverApp):not(.hidden)) .admin-persistent-notify{background:#23364a;border-color:#60819b;color:#f0f5fb}
+body:has(:is(#adminApp,#driverApp):not(.hidden)) .admin-persistent-notify strong{color:#fff}
+body:has(:is(#adminApp,#driverApp):not(.hidden)) .admin-persistent-notify span{color:#c8d5e5}
+body:has(:is(#adminApp,#driverApp):not(.hidden)) .admin-persistent-notify-close{background:#101b2b;color:#d1dcea}
+@media(min-width:1100px){
+ #adminApp.chat-closed #view-overview:not(.hidden){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+ #adminApp.chat-closed #view-overview>.stats:first-child{grid-column:1/-1;margin-bottom:0!important}
+ #adminApp.chat-closed #view-overview>.panel:nth-child(2){margin:0;min-height:282px}
+ #adminApp.chat-closed #view-overview>.stats-3{grid-template-columns:1fr;gap:9px;margin:0!important}
+ #adminApp.chat-closed #view-overview>.stats-3 .stat{min-height:84px;padding:12px 16px}
+ #adminApp.chat-closed #view-overview>.panel:last-child{grid-column:1/-1;margin:0}
+ #driverApp #driverFuelView:not([hidden]):not([style*="display: none"]):not([style*="display:none"]){display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}
+ #driverApp #driverFuelView>.alt-banner,#driverApp #driverFuelView>.vehicle-status-card{grid-column:1/-1}
+ #driverApp #driverFuelView>.vehicle-status-card{margin-bottom:0}
+ #driverApp #driverFuelView>section:nth-of-type(2){grid-column:1;grid-row:span 3;margin:0}
+ #driverApp #driverFuelView>section:nth-of-type(3){grid-column:2;background:var(--pro-surface);border:1px solid var(--pro-edge);padding:17px;border-radius:16px;box-shadow:var(--pro-shadow)}
+ #driverApp #driverFuelView>section:nth-of-type(3) .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #driverApp #driverFuelView>section:nth-of-type(3) .date-range{grid-template-columns:1fr 1fr}
+ #driverApp #driverFuelView>section:nth-of-type(3) .date-range-button{grid-column:1/-1}
+ #driverApp #driverFuelView>section:nth-of-type(4){grid-column:2;margin:0}
+ #driverApp #driverFuelView>section:nth-of-type(n+5){grid-column:1/-1;margin-bottom:0}
+}
+@media(min-width:1280px){
+ #driverApp .driver-views{max-width:1160px}
+ #adminApp:not(.chat-closed) #view-overview>.stats:first-child{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1600px){
+ #adminApp:not(.chat-closed) #view-overview>.stats:first-child{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:900px){
+ :is(#adminApp,#driverApp) .sidebar{width:min(300px,86vw);padding:18px 14px max(16px,env(safe-area-inset-bottom))}
+ :is(#adminApp,#driverApp) .content-bar{padding:13px 15px;min-height:66px}
+ :is(#adminApp,#driverApp) .content-bar .page-title{font-size:22px}
+ :is(#adminApp,#driverApp) .views{padding:15px 13px 0}
+ #adminApp .period-bar{padding:14px 13px 0;grid-template-columns:1fr 1fr}
+ #adminApp .period-bar .date-range-button{grid-column:1/-1}
+ :is(#adminApp,#driverApp) .panel{padding:16px}
+ #driverApp .driver-views{max-width:760px}
+ #driverApp #driverFuelView>section:nth-of-type(3){background:var(--pro-surface);border:1px solid var(--pro-edge);padding:15px;border-radius:16px;box-shadow:var(--pro-shadow);margin-bottom:16px}
+}
+@media(max-width:520px){
+ :is(#adminApp,#driverApp) .stats{gap:9px}
+ :is(#adminApp,#driverApp) .stat{min-height:92px;padding:12px}
+ :is(#adminApp,#driverApp) .stat-value{font-size:26px}
+ :is(#adminApp,#driverApp) .stats-3 .stat-value{font-size:21px}
+ :is(#adminApp,#driverApp) .panel-head h2{font-size:19px}
+ :is(#adminApp,#driverApp) .panel-head{margin-bottom:14px}
+ :is(#adminApp,#driverApp) .panel,:is(#adminApp,#driverApp) .admin-card{padding:15px}
+ #driverApp .vehicle-status-card{padding:14px}
+ #driverApp .vehicle-status-head{gap:11px}
+ #driverApp .vehicle-status-button{width:100%}
+ #adminApp #view-overview .overview-donut-wrap{gap:15px}
+ :is(#adminApp,#driverApp) .content-bar .page-title::before{display:none}
+ :is(#adminApp,#driverApp) .field{margin-bottom:16px}
+}
+@media(prefers-reduced-motion:reduce){:is(#adminApp,#driverApp) *{transition-duration:0s!important;animation-duration:0s!important}}
+
+:is(#adminApp,#driverApp) [hidden]{display:none!important}
+
+/* FILORA — Kinetic Glass. Visual layer exclusively for the two authenticated panels. */
+:is(#adminApp,#driverApp){
+ --orange:#ffb942;--orange-hi:#ffdd85;--ink:#241703;--text:#f9f6ed;--muted:#b9b7bd;
+ --bg:#101014;--bar:#19191f;--panel:#23232a;--panel-2:#302e35;--field:#12131a;--line:#5a5060;
+ --pro-surface:linear-gradient(132deg,rgba(76,68,65,.60),rgba(32,31,40,.83) 44%,rgba(19,20,28,.92));
+ --pro-edge:rgba(238,216,176,.18);
+ --pro-shadow:0 16px 35px #0006,inset 0 1px 0 #fff2;
+ position:relative;isolation:isolate;
+ background:radial-gradient(ellipse at 18% 12%,#4e301e 0,transparent 45%),radial-gradient(ellipse at 98% 16%,#393b52 0,transparent 43%),#0e0e14;
+ color:var(--text);
+}
+:is(#adminApp,#driverApp)::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+ background:radial-gradient(ellipse at 12% 28%,#ef962456 0,transparent 47%),
+ radial-gradient(ellipse at 89% 4%,#eab4623d 0,transparent 37%),
+ radial-gradient(ellipse at 90% 80%,#464a8b46 0,transparent 44%);
+ background-size:140% 135%;animation:fk-ambience 15s ease-in-out infinite alternate;
+}
+:is(#adminApp,#driverApp)::after{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background-image:radial-gradient(circle,#ffdb9b80 0.6px,transparent 1.4px),radial-gradient(circle,#fff9e050 0.7px,transparent 1.5px);
+ background-size:173px 151px,257px 223px;background-position:0 0,73px 58px;opacity:.15;animation:fk-drift 50s linear infinite;
+}
+@keyframes fk-ambience{0%{background-position:0% 5%}48%{background-position:38% 50%}100%{background-position:98% 100%}}
+@keyframes fk-drift{to{background-position:173px -151px,-184px 281px}}
+:is(#adminApp,#driverApp) .sidebar{background:linear-gradient(165deg,#8f643b70,#332a32e8 42%,#181820f5 100%);border:1px solid #efd4ab3b;backdrop-filter:blur(22px);box-shadow:0 16px 40px #0006,inset 0 1px 0 #ffffff20}
+:is(#adminApp,#driverApp) .side-brand{border-bottom-color:#f4cf9b24}
+:is(#adminApp,#driverApp) .nav-item{color:#ded3c8;line-height:1.12;min-height:44px}
+:is(#adminApp,#driverApp) .nav-item .ic{color:#c6b3a0}
+:is(#adminApp,#driverApp) .nav-item:hover{background:#f3b35e20;border-color:#f2b96652;color:#fff}
+:is(#adminApp,#driverApp) .nav-item.active{
+ color:#251706;background:linear-gradient(125deg,#ffe4a0,#ffc250 52%,#efa127);
+ border-color:#ffdea0;box-shadow:0 6px 20px #ffb53845,inset 0 1px 1px #fff8;
+ transform:translateX(1px);
+}
+:is(#adminApp,#driverApp) .nav-item.active .ic{color:#402609}
+:is(#adminApp,#driverApp) .nav-item.active::after{content:"";position:absolute;right:8px;width:5px;height:5px;border-radius:50%;background:#805322;box-shadow:0 0 8px #fff5}
+:is(#adminApp,#driverApp) .side-user{background:linear-gradient(145deg,#9a6c3f42,#27252c99);border-color:#d8b88a38}
+:is(#adminApp,#driverApp) .content-bar{
+ background:linear-gradient(120deg,#5143358c,#292934c9 45%,#20222de6);
+ border:1px solid #e5c89535;border-radius:18px;backdrop-filter:blur(22px);
+ box-shadow:var(--pro-shadow);margin:12px 16px 0;padding:14px 20px;min-height:66px;top:8px;
+}
+:is(#adminApp,#driverApp) .content-bar .page-title{font-size:clamp(23px,2.5vw,31px);letter-spacing:-.6px}
+:is(#adminApp,#driverApp) .content-bar .page-title::before{background:#ffca65;box-shadow:0 0 16px #ffbd53a8}
+:is(#adminApp,#driverApp) .views{padding-top:17px}
+:is(#adminApp,#driverApp) :is(.panel,.admin-card,.earn-chart-card,.earn-detail-card,.vehicle-status-card,.fuel-total-box,.chat-dock,.admin-notify-panel,.earn-card){
+ background:var(--pro-surface)!important;border:1px solid #e6c39532!important;border-top-color:#f4dfbb54!important;
+ box-shadow:0 15px 38px #0006,inset 0 1px 0 #fff1,0 0 36px #c9902d09;
+ border-radius:19px;backdrop-filter:blur(22px);
+}
+:is(#adminApp,#driverApp) .panel-head h2::before{background:#ffcd75;box-shadow:0 0 13px #ffc354a0}
+:is(#adminApp,#driverApp) .panel-head span,:is(#adminApp,#driverApp) .page-subtitle{color:#c9bcb2}
+:is(#adminApp,#driverApp) .stat{
+ background:linear-gradient(138deg,#7a6c6555,#35323cc9 45%,#1d1e2be6 100%);border:1px solid #e2d0af35;border-top-color:#f5e2bc56;
+ border-radius:16px;backdrop-filter:blur(16px);box-shadow:0 12px 24px #0004,inset 0 1px 0 #fff1;
+ padding:16px 18px;min-height:122px;transition:transform .24s,box-shadow .24s,border-color .24s;
+}
+:is(#adminApp,#driverApp) .stat:hover{transform:translateY(-4px);border-color:#ffc9738a;box-shadow:0 16px 38px #0005,0 0 25px #ffb34321,inset 0 1px 0 #fff2}
+:is(#adminApp,#driverApp) .stat::after{height:2px;left:0;right:0;background:linear-gradient(90deg,transparent,#fff0c1c0 50%,transparent);background-size:200% 100%;animation:fk-edge 4.8s ease-in-out infinite;opacity:.65}
+:is(#adminApp,#driverApp) .stat:nth-child(2)::after{animation-delay:.7s}
+:is(#adminApp,#driverApp) .stat:nth-child(3)::after{animation-delay:1.4s}
+:is(#adminApp,#driverApp) .stat:nth-child(4)::after{animation-delay:2.1s}
+@keyframes fk-edge{0%,100%{background-position:130% 0;opacity:.35}55%{background-position:-40% 0;opacity:.9}}
+:is(#adminApp,#driverApp) .stat-label{color:#d6cfc7;font-size:13px}
+:is(#adminApp,#driverApp) .stat-value{color:#fff9ec;font-size:clamp(28px,3vw,38px);text-shadow:0 0 18px #ffe8b41c;letter-spacing:-.9px}
+:is(#adminApp,#driverApp) .stat-value small{color:#cbbeaf}
+:is(#adminApp,#driverApp) .fx-icon-chip{
+ width:29px;height:29px;display:inline-grid;place-items:center;margin-bottom:10px;border-radius:9px;
+ background:linear-gradient(145deg,#ffdd9a,#e9a735);color:#3b250a;border:1px solid #ffedbc;box-shadow:0 3px 12px #ffb54730;
+ font:800 12px system-ui,sans-serif;line-height:1;flex-shrink:0;
+}
+:is(#adminApp,#driverApp) .stat:nth-child(2) .fx-icon-chip{background:linear-gradient(145deg,#b6b5ff,#8071d7);color:#211b55;border-color:#c2c0ff}
+:is(#adminApp,#driverApp) .stat:nth-child(3) .fx-icon-chip{background:linear-gradient(145deg,#97e3d0,#50b7a4);color:#133c32;border-color:#b6f7df}
+:is(#adminApp,#driverApp) .stat:nth-child(4) .fx-icon-chip{background:linear-gradient(145deg,#d7c2ff,#9b91e3);color:#34235d;border-color:#eadbff}
+#adminApp #view-overview>.stats:first-child .stat{border-left:1px solid #f4d1a347}
+#adminApp #view-overview>.stats:first-child .stat:nth-child(n){border-left-color:#f4d1a347}
+#adminApp #view-overview>.stats-3 .stat{min-height:102px;padding:14px 17px}
+#adminApp #view-overview .stats-3 .fx-icon-chip{float:right;margin:0}
+:is(#adminApp,#driverApp) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background-color:#17161ed9;border-color:#c9b39749;color:#fff8ed}
+:is(#adminApp,#driverApp) :is(input,textarea)::placeholder{color:#a59c94}
+:is(#adminApp,#driverApp) :is(.date-range-group label,.field>label,.field-label){color:#e2d8ca}
+:is(#adminApp,#driverApp) :is(.btn-orange,.date-range-button,.filo-chat-send,.chat-launcher){
+ position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(135deg,#fff0b9,#ffc44f 45%,#f2a125);
+ border-color:#ffe6aa;color:#2c1b04;border-radius:12px;
+ box-shadow:0 4px 0 #9c601d,0 8px 22px #fcb63835,inset 0 1px 1px #fff8;
+}
+:is(#adminApp,#driverApp) :is(.btn-orange,.date-range-button,.filo-chat-send,.chat-launcher)::after{
+ content:"";position:absolute;z-index:-1;inset:-100% -50%;pointer-events:none;
+ background:linear-gradient(112deg,transparent 42%,#fff7 48%,transparent 54%);transform:translateX(-110%);
+ animation:fk-button 6s ease-in-out infinite;
+}
+@keyframes fk-button{0%,45%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}
+:is(#adminApp,#driverApp) :is(.btn-secondary,.icon-btn,.photo-btn,.logout,.filo-chat-chip,.admin-notify-enable){
+ background:linear-gradient(145deg,#72645c55,#38343dc9);border-color:#d2b89240;color:#fbf1dd;
+ box-shadow:0 3px 0 #151219,0 6px 15px #0003,inset 0 1px 0 #fff1;
+}
+:is(#adminApp,#driverApp) .segmented{background:#17161ec9;border-color:#dac29c3d}
+:is(#adminApp,#driverApp) .record-type-btn{color:#ded5c9}
+:is(#adminApp,#driverApp) .record-type-btn.active{background:linear-gradient(135deg,#ffe8a1,#ffbd40);color:#291907;box-shadow:0 4px 15px #ffb64446}
+:is(#adminApp,#driverApp) .switch-row{background:#24222bd9;border-color:#e8c99f38}
+#driverApp .vehicle-status-card.available{background:linear-gradient(130deg,#153d34c4,#252d29e6)!important;border-color:#70d3a363!important}
+#driverApp .vehicle-status-button{box-shadow:0 4px 0 #1b6c46,0 0 24px #60efa130;background:linear-gradient(145deg,#a2efb7,#42c890);color:#073525}
+#driverApp .vehicle-status-card.available .vehicle-status-dot{animation:fk-status 2.6s infinite}
+@keyframes fk-status{50%{box-shadow:0 0 0 9px #58ed9c10,0 0 12px #58ed9c70}}
+#adminApp .live i{animation:fk-status 2.8s infinite}
+:is(#adminApp,#driverApp) .overview-donut-wrap{align-items:center;justify-content:center}
+:is(#adminApp,#driverApp) .overview-donut,:is(#adminApp,#driverApp) .earn-donut{box-shadow:0 0 30px #ffc45b35,0 0 70px #e6a33015,inset 0 0 2px #ffebb4;border:1px solid #fff1;position:relative}
+:is(#adminApp,#driverApp) .overview-donut{width:190px;height:190px}
+:is(#adminApp,#driverApp) .overview-donut-center{background:#28252e!important}
+:is(#adminApp,#driverApp) .earn-donut::after{background:#28252e!important}
+:is(#adminApp,#driverApp) .overview-donut-center strong,:is(#adminApp,#driverApp) .earn-donut-center strong{color:#ffe0a0!important;text-shadow:0 0 14px #ffc65848}
+:is(#adminApp,#driverApp) .donut-key{box-shadow:0 0 9px #ffca6a88}
+:is(#adminApp,#driverApp) .rank-track{height:9px;border-radius:30px;background:#16151c;box-shadow:inset 0 2px 5px #0004;overflow:hidden}
+:is(#adminApp,#driverApp) .rank-fill{border-radius:30px;background:linear-gradient(90deg,#c99633,#ffe083);box-shadow:0 0 12px #ffbf4f55;transform-origin:left;animation:fk-rank 950ms cubic-bezier(.2,.8,.2,1) both}
+:is(#adminApp,#driverApp) .rank-fill.hi{background:linear-gradient(90deg,#a6474b,#f29986)}
+:is(#adminApp,#driverApp) .rank-fill.lo{background:linear-gradient(90deg,#3e9776,#9be4b4)}
+@keyframes fk-rank{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+:is(#adminApp,#driverApp) .earn-path{stroke-width:3;filter:drop-shadow(0 0 3px #ffca6688)}
+:is(#adminApp,#driverApp) .earn-path[ pathLength="1" ]{stroke-dasharray:1;stroke-dashoffset:0;animation:fk-line 1.45s cubic-bezier(.32,.72,.22,1) both}
+@keyframes fk-line{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+:is(#adminApp,#driverApp) .earn-point{animation:fk-point .5s 1s both}
+@keyframes fk-point{from{opacity:0}to{opacity:1}}
+:is(#adminApp,#driverApp) .earn-area{opacity:.15;animation:fk-point 1s .7s both}
+:is(#adminApp,#driverApp) .earn-card.total-card{background:linear-gradient(130deg,#8f632c91,#33303ae8)!important;border-color:#e3b85b7d!important}
+:is(#adminApp,#driverApp) :is(.table-wrap,.earn-table-wrap){background:#201e28c9;border-color:#c6b2943d}
+:is(#adminApp,#driverApp) th{background:#47404b;color:#f2dcc0;border-color:#cbb89642}
+:is(#adminApp,#driverApp) td{border-bottom-color:#b19a7130}
+:is(#adminApp,#driverApp) tbody tr:nth-child(even){background:#f1c38709}
+:is(#adminApp,#driverApp) tbody tr:hover{background:#ecc98a18}
+:is(#adminApp,#driverApp) .chat-dock-head,:is(#adminApp,#driverApp) .chat-dock-body{background:#2f2a34ed}
+body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal .modal-card{background:linear-gradient(135deg,#514235,#292733 55%,#1b1b26);border-color:#e4c49170;border-radius:20px}
+/* Real values: visual counter overlay is not a mutation of the app's text or data. */
+:is(#adminApp,#driverApp) [data-fk-count]{position:relative;color:transparent!important}
+:is(#adminApp,#driverApp) [data-fk-count]::after{content:attr(data-fk-count);position:absolute;inset:0;color:#fff8e9;white-space:nowrap;pointer-events:none;text-shadow:0 0 12px #ffcc6650}
+/* Chart is calculated only from the panel's existing data, no artificial trend. */
+:is(#adminApp,#driverApp) .fk-chart{padding:15px 12px 6px;margin:9px 0 16px;border:1px solid #f0d6a626;border-radius:15px;background:linear-gradient(150deg,#0c0c1470,#27212d65);min-width:0}
+:is(#adminApp,#driverApp) .fk-chart-title{font-size:13px;color:#e8d1ae;font-weight:700;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between}
+:is(#adminApp,#driverApp) .fk-chart-title small{font-size:11px;color:#ada297;font-weight:500}
+:is(#adminApp,#driverApp) .fk-chart-bars{display:grid;grid-template-columns:repeat(var(--fk-cols,2),minmax(0,1fr));gap:12px;align-items:end;min-height:172px;padding:0 4px;border-bottom:1px solid #d7c3a32e;background:repeating-linear-gradient(to top,#d2bd921a 0 1px,transparent 1px 25%)}
+:is(#adminApp,#driverApp) .fk-bar-slot{height:172px;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:7px;min-width:0}
+:is(#adminApp,#driverApp) .fk-bar-track{height:142px;width:min(100%,62px);display:flex;align-items:flex-end}
+:is(#adminApp,#driverApp) .fk-bar{
+ position:relative;width:100%;height:max(2px,var(--fk-height,0%));border-radius:8px 8px 2px 2px;transform-origin:bottom;
+ background:linear-gradient(0deg,#a87520,#e5a92e 56%,#ffe194 100%);box-shadow:0 0 20px #ffc54842,inset 0 1px 0 #fff9;
+ animation:fk-bar-rise 1.25s cubic-bezier(.15,.72,.28,1) both;animation-delay:var(--fk-delay,0ms);transition:height .5s;
+}
+:is(#adminApp,#driverApp) .fk-bar.fk-alt{background:linear-gradient(0deg,#6553a6,#a48be3 75%,#e9d6ff);box-shadow:0 0 18px #b49bff45}
+:is(#adminApp,#driverApp) .fk-bar::after{content:"";position:absolute;top:1px;left:8%;right:8%;height:10px;background:linear-gradient(#fff7,transparent);border-radius:8px}
+:is(#adminApp,#driverApp) .fk-bar-value{color:#ffe3a0;font-size:12px;font-weight:800;white-space:nowrap}
+:is(#adminApp,#driverApp) .fk-chart-labels{display:grid;grid-template-columns:repeat(var(--fk-cols,2),minmax(0,1fr));gap:12px;text-align:center;margin-top:8px;font-size:12px;color:#bdb2a8}
+:is(#adminApp,#driverApp) .fk-chart-labels span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+:is(#adminApp,#driverApp) .fk-chart-empty{color:#a99e91;padding:16px 0;text-align:center;font-size:13px}
+@keyframes fk-bar-rise{from{transform:scaleY(0);opacity:.2}to{transform:scaleY(1);opacity:1}}
+/* Staggered page entrance, no permanent movement of content or controls. */
+:is(#adminApp,#driverApp) .fk-view-in > :is(.panel,.stats,.vehicle-status-card,.admin-grid,.driver-earnings-dashboard,.fk-chart){animation:fk-in .67s cubic-bezier(.2,.75,.25,1) both}
+:is(#adminApp,#driverApp) .fk-view-in > :nth-child(2){animation-delay:70ms}
+:is(#adminApp,#driverApp) .fk-view-in > :nth-child(3){animation-delay:150ms}
+:is(#adminApp,#driverApp) .fk-view-in > :nth-child(4){animation-delay:210ms}
+@keyframes fk-in{from{opacity:0;translate:0 13px}to{opacity:1;translate:0 0}}
+@media(min-width:901px){
+ :is(#adminApp,#driverApp) .sidebar{margin:12px 0 12px 12px;border-radius:19px;height:calc(100vh - 24px);top:12px;width:240px}
+ :is(#adminApp,#driverApp) .side-brand{padding-top:10px}
+ :is(#adminApp,#driverApp) .content-bar{margin-left:18px;margin-right:18px}
+}
+@media(min-width:1100px){
+ #adminApp.chat-closed #view-overview>.panel:nth-child(2){min-height:342px}
+ #adminApp.chat-closed #view-overview .stats-3 .stat{min-height:102px}
+ #driverApp #driverFuelView>section:nth-of-type(3){background:var(--pro-surface)!important;backdrop-filter:blur(22px);border-color:#e3c99e40}
+}
+@media(max-width:900px){
+ :is(#adminApp,#driverApp) .content-bar{margin:7px 10px 0;top:4px;padding:12px 13px;border-radius:16px;min-height:60px}
+ :is(#adminApp,#driverApp) .sidebar{top:0;margin:0;border-radius:0 20px 20px 0;height:100dvh}
+ :is(#adminApp,#driverApp) .views{padding-top:14px}
+ #driverApp #driverFuelView>section:nth-of-type(3){background:var(--pro-surface)!important;backdrop-filter:blur(20px)}
+}
+@media(max-width:520px){
+ :is(#adminApp,#driverApp) .stat{padding:12px;min-height:118px}
+ :is(#adminApp,#driverApp) .stat-value{font-size:27px}
+ :is(#adminApp,#driverApp) .stat-value small{font-size:11px}
+ :is(#adminApp,#driverApp) .fx-icon-chip{width:26px;height:26px;margin-bottom:6px}
+ :is(#adminApp,#driverApp) .fk-chart-bars{gap:6px}
+ :is(#adminApp,#driverApp) .fk-chart-labels{gap:6px;font-size:10px}
+ :is(#adminApp,#driverApp) .fk-bar-value{font-size:10px}
+ :is(#adminApp,#driverApp) .overview-donut{width:160px;height:160px}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(#adminApp,#driverApp)::before,:is(#adminApp,#driverApp)::after,:is(#adminApp,#driverApp) *, :is(#adminApp,#driverApp) *::after{animation:none!important;transition:none!important}
+}
+/* The overview gives the real consumption comparison its own prominent column. */
+@media(min-width:1100px){
+ #adminApp.chat-closed #view-overview:not(.hidden){grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);align-items:start}
+ #adminApp.chat-closed #view-overview>.panel:last-child{grid-column:1;grid-row:2/span 2;margin:0}
+ #adminApp.chat-closed #view-overview>.panel:nth-child(2){grid-column:2;grid-row:2;min-height:298px}
+ #adminApp.chat-closed #view-overview>.stats-3{grid-column:2;grid-row:3;align-self:start}
+}
+/* Driver summary and overview use the same high-contrast glass system. */
+#driverApp .fk-driver-charts{margin-top:13px}
+#driverApp .fk-driver-charts .fk-chart{margin-bottom:0}
+/* Keep original floating message button and scrolling menu behavior. */
+#adminApp .chat-launcher{position:fixed;right:20px;bottom:20px}
+:is(#adminApp,#driverApp) .side-nav{overflow-x:hidden}
+:is(#adminApp,#driverApp) .nav-item{max-width:100%}
+:is(#adminApp,#driverApp) .nav-item:hover{transform:none}
+#driverApp .photo-btn.secondary{background:linear-gradient(145deg,#75655c55,#38343dc9)}
+#adminApp .overview-donut[data-fk-ring-data]{background:conic-gradient(#ffd36c 0deg var(--fk-fuel-angle),#ac95ef var(--fk-fuel-angle) 360deg)!important}
+#adminApp .overview-donut[data-fk-ring-data] .overview-donut-center{position:relative;z-index:2}
+#adminApp .fuel-key{background:#ffd36c!important}
+#adminApp .adblue-key{background:#ac95ef!important}
+@property --fk-sweep{syntax:"<angle>";inherits:false;initial-value:360deg}
+:is(#adminApp,#driverApp) .overview-donut::before{
+ content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
+ background:conic-gradient(transparent 0deg var(--fk-sweep),#28252e var(--fk-sweep) 360deg);
+}
+:is(#adminApp,#driverApp) .overview-donut.fk-visible::before{animation:fk-ring-sweep 1.4s cubic-bezier(.15,.72,.25,1) both}
+@keyframes fk-ring-sweep{from{--fk-sweep:0deg}to{--fk-sweep:360deg}}
+:is(#adminApp,#driverApp) .fk-chart.fk-observed:not(.fk-visible) .fk-bar{animation:none;transform:scaleY(0)}
+:is(#adminApp,#driverApp) .fk-chart.fk-visible .fk-bar{animation:fk-bar-rise 1.25s cubic-bezier(.15,.72,.28,1) both;animation-delay:var(--fk-delay,0ms)}
+:is(#adminApp,#driverApp) .earn-line-wrap.fk-observed:not(.fk-visible) .earn-path{animation:none;stroke-dashoffset:1}
+:is(#adminApp,#driverApp) .earn-line-wrap.fk-visible .earn-path[pathLength="1"]{animation:fk-line 1.45s cubic-bezier(.32,.72,.22,1) both}
+@media(max-width:900px){#adminApp .chat-launcher{right:14px;bottom:14px}}
+@media(prefers-reduced-motion:reduce){
+ :is(#adminApp,#driverApp) .fk-chart.fk-observed .fk-bar{transform:none!important;animation:none!important}
+ :is(#adminApp,#driverApp) .earn-path{stroke-dashoffset:0!important;animation:none!important}
+ :is(#adminApp,#driverApp) .overview-donut::before{display:none!important}
+}
+
+</style>
+
+<style id="filora-date-ann-fix">
+/* iOS / WebKit native date inputs: honor parent width while retaining native date picker. */
+:is(#adminApp,#driverApp) :is(.field,.date-range-group,.driver-earnings-date-range label,.field-row)>input[type="date"],
+:is(#adminApp,#driverApp) input[type="date"],
+body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal input[type="date"]{
+ display:block;box-sizing:border-box!important;inline-size:100%!important;width:100%!important;max-inline-size:100%!important;max-width:100%!important;
+ min-inline-size:0!important;min-width:0!important;flex:1 1 auto;min-height:46px;
+ -webkit-appearance:none;appearance:none;text-align:center;padding:10px 10px!important;margin:0;font-size:16px!important;
+}
+:is(#adminApp,#driverApp) input[type="date"]::-webkit-date-and-time-value,
+body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal input[type="date"]::-webkit-date-and-time-value{
+ text-align:center;min-inline-size:0;min-width:0;margin:0;padding:0;
+}
+:is(#adminApp,#driverApp) input[type="date"]::-webkit-datetime-edit{display:inline-flex;min-width:0;max-width:100%;padding:0;align-items:center}
+:is(#adminApp,#driverApp) :is(.field,.date-range-group,.field-row,.period-bar,.date-range,.driver-earnings-head,.driver-earnings-date-range,.driver-earnings-date-range label){min-width:0;max-width:100%}
+#driverApp .driver-earnings-date-range{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(100%,360px);flex:0 1 360px;gap:9px;white-space:normal;justify-content:stretch;align-items:end}
+#driverApp .driver-earnings-date-range label{display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%}
+#driverApp .driver-earnings-date-range label>span{display:block;color:#e2d8ca;font-size:12px;font-weight:600}
+#driverApp .driver-earnings-date-range .date-range-separator{display:none}
+#driverApp .driver-earnings-date-range input[type=date]{height:46px;font-family:inherit}
+@media(max-width:760px){
+ #driverApp .driver-earnings-head{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px}
+ #driverApp .driver-earnings-head>div:first-child{width:100%;min-width:0}
+ #driverApp .driver-earnings-head h2{white-space:normal}
+ #driverApp .driver-earnings-date-range{width:100%!important;max-width:100%!important;flex:0 0 auto}
+ #driverApp .driver-earnings-date-range input[type=date]{min-height:46px!important;font-size:16px!important}
+ :is(#adminApp,#driverApp) .field-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:350px){
+ #driverApp .driver-earnings-date-range{grid-template-columns:1fr}
+ :is(#adminApp,#driverApp) .field-row{grid-template-columns:1fr}
+}
+/* In-app announcement: non-blocking, readable, persistent until dismissed. */
+#driverApp .filora-ann-banner{
+ position:fixed;right:17px;bottom:max(17px,env(safe-area-inset-bottom));z-index:85;
+ width:min(420px,calc(100% - 34px));max-width:calc(100% - 34px);max-height:calc(100dvh - 100px);
+ background:linear-gradient(140deg,#614526f5,#282530fa 54%,#1c1b24fa);
+ border:1px solid #e3ba728f;border-top-color:#ffe0a8;border-radius:18px;
+ color:#fff8ec;box-shadow:0 18px 55px #0009,0 0 30px #ffbc4538,0 1px 0 #fff2 inset;
+ padding:16px;display:flex;flex-direction:column;gap:10px;backdrop-filter:blur(24px);
+ animation:filora-ann-enter .35s cubic-bezier(.21,.8,.25,1) both;box-sizing:border-box;
+}
+#driverApp .filora-ann-banner[hidden]{display:none!important}
+#driverApp .filora-ann-head{display:flex;align-items:center;gap:10px}
+#driverApp .filora-ann-icon{display:grid;place-items:center;flex:0 0 39px;height:39px;border-radius:11px;background:linear-gradient(140deg,#ffe3a1,#f5b638);color:#302107;box-shadow:0 0 17px #ffc35446;font-size:20px}
+#driverApp .filora-ann-label{font-size:13px;font-weight:750;color:#ffcf79;flex:1}
+#driverApp .filora-ann-close{width:36px;height:36px;border:1px solid #ffffff32;border-radius:10px;background:#211c2377;color:#fff;font-size:23px;line-height:1;cursor:pointer;flex:0 0 36px}
+#driverApp .filora-ann-title{font-size:18px;font-weight:750;line-height:1.3;overflow-wrap:anywhere}
+#driverApp .filora-ann-message{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:min(30vh,210px);overflow:auto;line-height:1.55;color:#f6f1e7}
+#driverApp .filora-ann-note{font-size:12px;color:#c7bba9}
+#driverApp .filora-ann-open{min-height:46px!important;box-shadow:0 3px 0 #a06b23,0 5px 15px #ffbc4030!important;cursor:pointer}
+@keyframes filora-ann-enter{from{opacity:0;transform:translateY(15px) scale(.98)}to{opacity:1;transform:none}}
+@media(max-width:520px){#driverApp .filora-ann-banner{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto;max-width:none;padding:14px}}
+@media(prefers-reduced-motion:reduce){#driverApp .filora-ann-banner{animation:none}}
+
+</style>
 </head>
 
 <body>
@@ -2989,8 +3474,8 @@ function showDriverPanel(){
   setupDriverVehicleChat();
 
   loadDriverData();
-  loadDriverExtras();
   startDriverAutoRefresh();
+  loadDriverExtras();
   maybePromptPassword();
 }
 
@@ -9992,11 +10477,7 @@ function showDriverTab(tab){
   }
 
   if(tab==="ann"){
-    loadAnnouncements().then(()=>{
-      renderDriverAnnouncements();
-      markAnnSeen();
-      updateDriverBadges();
-    });
+    refreshDriverAnnouncements();
   }
 
   if(tab==="docs"){
@@ -10367,28 +10848,33 @@ async function deleteDriverVehicleRecord(id){
 
 let announcements=[];
 let annOk=true;
-let annToasted={};
+let annToasted=Object.create(null);
 
 async function loadAnnouncements(){
+  const requestedBy=currentUser?.id;
+  if(!requestedBy)return false;
   try{
     const {data,error}=await supabaseClient
       .from("announcements")
       .select("*")
       .order("created_at",{ascending:false})
       .limit(50);
+    if(currentUser?.id!==requestedBy)return false;
     if(error){
       console.error("Duyurular:",error);
       annOk=false;
       announcements=[];
-      return;
+      return false;
     }
     annOk=true;
-    announcements=data || [];
+    announcements=data||[];
+    return true;
   }catch(e){
-    annOk=false;
-    announcements=[];
+    if(currentUser?.id===requestedBy){annOk=false;announcements=[];}
+    return false;
   }
 }
+
 
 function annSeenValue(){
   try{
@@ -10456,36 +10942,145 @@ function updateDriverBadges(){
   }
 }
 
-let driverTimer=null;
-
-async function loadDriverExtras(){
-
-  await Promise.all([loadMyLeaves(),loadAnnouncements()]);
-
-  const fresh=annUnseen().filter(a=>!annToasted[a.id]);
-
-  if(fresh.length && driverView!=="ann"){
-    fresh.forEach(a=>{annToasted[a.id]=true;});
-    toast(fresh.length===1 ? "Yeni duyuru var." : fresh.length+" yeni duyuru var.");
+function hideFiloraAnnouncementNotice(){
+  const notice=document.getElementById("filoraDriverAnnouncementNotice");
+  if(notice)notice.hidden=true;
+}
+function showFiloraAnnouncementNotice(items,onOpen){
+  if(!items||!items.length)return;
+  const app=document.getElementById("driverApp");
+  if(!app||app.classList.contains("hidden"))return;
+  const a=items[0];
+  let n=document.getElementById("filoraDriverAnnouncementNotice");
+  if(!n){
+    n=document.createElement("aside");
+    n.id="filoraDriverAnnouncementNotice";
+    n.className="filora-ann-banner";
+    n.setAttribute("role","region");
+    n.setAttribute("aria-label","Yeni yönetim duyurusu");
+    const head=document.createElement("div");head.className="filora-ann-head";
+    const icon=document.createElement("span");icon.className="filora-ann-icon";icon.textContent="🔔";icon.setAttribute("aria-hidden","true");
+    const label=document.createElement("div");label.className="filora-ann-label";label.id="filoraNoticeLabel";
+    const close=document.createElement("button");close.type="button";close.className="filora-ann-close";close.textContent="×";close.setAttribute("aria-label","Duyuru bildirimini kapat");close.addEventListener("click",hideFiloraAnnouncementNotice);
+    head.append(icon,label,close);
+    const title=document.createElement("div");title.id="filoraNoticeTitle";title.className="filora-ann-title";
+    const body=document.createElement("div");body.id="filoraNoticeBody";body.className="filora-ann-message";
+    const note=document.createElement("div");note.id="filoraNoticeNote";note.className="filora-ann-note";
+    const message=document.createElement("div");message.setAttribute("role","status");message.setAttribute("aria-live","polite");
+    message.append(title,body,note);
+    const open=document.createElement("button");open.id="filoraNoticeOpen";open.type="button";open.className="btn-orange filora-ann-open";open.textContent="Duyuruları aç";
+    n.append(head,message,open);app.append(n);
   }
-
-  renderDriverAnnouncements();
-  updateDriverBadges();
+  document.getElementById("filoraNoticeLabel").textContent=items.length>1?items.length+" yeni duyuru":"Yeni yönetim duyurusu";
+  document.getElementById("filoraNoticeTitle").textContent=a.title||"Yönetim duyurusu";
+  document.getElementById("filoraNoticeBody").textContent=String(a.body||"");
+  document.getElementById("filoraNoticeNote").textContent=items.length>1?"Diğer yeni mesajlar Duyurular bölümünde.":"Duyuru, Duyurular bölümüne de kaydedildi.";
+  document.getElementById("filoraNoticeOpen").onclick=()=>{hideFiloraAnnouncementNotice();if(typeof onOpen==="function")onOpen();};
+  n.hidden=false;
 }
 
+let driverTimer=null;
+let driverAnnTimer=null;
+let driverAnnChannel=null;
+let driverAnnFlight=null;
+let driverAnnGeneration=0;
+let driverAnnAgain=false;
+
+function driverAnnouncementSession(allowHidden=false){
+  return (allowHidden||!document.hidden) && currentUser && currentProfile?.role==="driver" && !document.getElementById("driverApp")?.classList.contains("hidden") ? currentUser.id : null;
+}
+
+async function refreshDriverAnnouncements(){
+  const me=driverAnnouncementSession();
+  if(!me)return false;
+  if(driverAnnFlight && driverAnnFlight.me===me){
+    driverAnnAgain=true;
+    return driverAnnFlight.promise;
+  }
+  const generation=driverAnnGeneration;
+  const request={me,promise:null};
+  driverAnnFlight=request;
+  request.promise=(async()=>{
+    try{
+      const ok=await loadAnnouncements();
+      if(generation!==driverAnnGeneration || driverAnnouncementSession()!==me)return false;
+      if(!ok){renderDriverAnnouncements();updateDriverBadges();return false;}
+      renderDriverAnnouncements();
+      if(driverView==="ann"){
+        markAnnSeen();
+        hideFiloraAnnouncementNotice();
+      }else{
+        const fresh=annUnseen().filter(a=>!annToasted[a.id]);
+        if(fresh.length){
+          fresh.forEach(a=>{annToasted[a.id]=true;});
+          showFiloraAnnouncementNotice(fresh,()=>showDriverTab("ann"));
+        }
+      }
+      updateDriverBadges();
+      return true;
+    }catch(e){
+      console.warn("Duyurular yenilenemedi:",e);
+      return false;
+    }finally{
+      if(driverAnnFlight===request){
+        driverAnnFlight=null;
+        if(driverAnnAgain){
+          driverAnnAgain=false;
+          if(driverAnnouncementSession()===me)queueMicrotask(()=>refreshDriverAnnouncements());
+        }
+      }
+    }
+  })();
+  return request.promise;
+}
+
+async function loadDriverExtras(){
+  const me=driverAnnouncementSession();
+  if(!me)return;
+  await Promise.allSettled([loadMyLeaves(),refreshDriverAnnouncements()]);
+  if(driverAnnouncementSession()===me)updateDriverBadges();
+}
+function driverAnnouncementsResume(){
+  if(driverAnnouncementSession())refreshDriverAnnouncements();
+}
 function startDriverAutoRefresh(){
   stopDriverAutoRefresh();
+  const me=driverAnnouncementSession(true);
+  if(!me)return;
   driverTimer=setInterval(()=>{
-    if(document.hidden || !currentUser)return;
-    loadDriverExtras();
+    if(driverAnnouncementSession())loadDriverExtras();
   },45000);
+  // Independent fallback: no Cloudflare or Supabase Realtime setting is required
+  // when the existing authenticated announcements read already works.
+  driverAnnTimer=setInterval(driverAnnouncementsResume,12000);
+  document.addEventListener("visibilitychange",driverAnnouncementsResume);
+  window.addEventListener("pageshow",driverAnnouncementsResume);
+  // Optional live event: if the existing table is enabled for Realtime,
+  // its insert triggers the same authorized read immediately.
+  try{
+    driverAnnChannel=supabaseClient.channel("filora-driver-ann-"+me)
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"announcements"},()=>{
+        if(driverAnnouncementSession()===me)refreshDriverAnnouncements();
+      })
+      .subscribe(status=>{
+        if(status==="SUBSCRIBED"&&driverAnnouncementSession()===me)refreshDriverAnnouncements();
+      });
+  }catch(e){console.warn("Duyuru canlı kanalı kullanılamıyor, otomatik kontrol devam ediyor.",e);}
 }
 
 function stopDriverAutoRefresh(){
-  if(driverTimer){
-    clearInterval(driverTimer);
-    driverTimer=null;
+  driverAnnGeneration++;
+  if(driverTimer)clearInterval(driverTimer);
+  if(driverAnnTimer)clearInterval(driverAnnTimer);
+  driverTimer=null;driverAnnTimer=null;driverAnnFlight=null;driverAnnAgain=false;
+  annToasted=Object.create(null);
+  document.removeEventListener("visibilitychange",driverAnnouncementsResume);
+  window.removeEventListener("pageshow",driverAnnouncementsResume);
+  if(driverAnnChannel){
+    try{Promise.resolve(supabaseClient.removeChannel(driverAnnChannel)).catch(()=>{});}catch(e){}
+    driverAnnChannel=null;
   }
+  hideFiloraAnnouncementNotice();
 }
 
 
@@ -12733,5 +13328,138 @@ function clearAdminDeductionFilters(){
 
 </script>
 
+
+<script id="filora-kinetic-visual">
+/* FILORA Kinetic visual layer: reads rendered UI only; no network, storage, data mutations or original handler replacements. */
+(() => {
+ 'use strict';
+ const admin=document.getElementById('adminApp'),driver=document.getElementById('driverApp');
+ if(!admin||!driver)return;
+ const roots=[admin,driver];
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const numericIds=['adminFuel','adminAdblue','adminRecords','adminConsumption','adminTripCount','adminTripTotal','adminTripBranda','driverFuel','driverAdblue','driverDistance','driverConsumption','adminFuelEarning','adminKmEarning','adminTripEarning','adminTotalEarning','driverFuelRateEarning','driverKmEarning','driverTripEarning','driverTotalEarning'];
+ const $=id=>document.getElementById(id);
+ const visible=el=>el&&el.getClientRects().length>0;
+ function readNumber(text){
+  const r=String(text??'').trim().match(/^(-?\d[\d.,\s]*)(?:\s*(?:lt|km|TL|₺))?$/i);
+  if(!r)return null;
+  const v=Number(r[1].replace(/\s/g,'').replace(/\./g,'').replace(',','.'));
+  return Number.isFinite(v)?v:null;
+ }
+ const counters=new WeakMap();
+ const watched=new WeakSet();
+ const io=typeof IntersectionObserver==='function'?new IntersectionObserver(items=>{
+  items.forEach(item=>item.target.classList.toggle('fk-visible',item.isIntersecting));
+ },{threshold:.14}):null;
+ function watch(el){if(!io||!el||watched.has(el))return;watched.add(el);el.classList.add('fk-observed');io.observe(el);}
+ function counter(el){
+  if(!el||!visible(el))return;
+  const s=el.textContent.trim(),n=readNumber(s);
+  const old=counters.get(el);
+  if(old?.s===s)return;
+  if(old?.raf)cancelAnimationFrame(old.raf);
+  const state={s,n,raf:0};counters.set(el,state);el.removeAttribute('data-fk-count');
+  if(n===null||n===0||reduced.matches)return;
+  const from=old&&old.n!==null?old.n:0;
+  const decimals=s.includes(',')?Math.min(2,s.split(',')[1].length):0;
+  const fmt=new Intl.NumberFormat('tr-TR',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+  const start=performance.now();
+  function step(t){
+   if(!visible(el)||reduced.matches||el.textContent.trim()!==s){el.removeAttribute('data-fk-count');return;}
+   const p=Math.min(1,(t-start)/1000);
+   if(p>=1){el.removeAttribute('data-fk-count');return;}
+   el.setAttribute('data-fk-count',fmt.format(from+(n-from)*(1-Math.pow(1-p,3))));
+   state.raf=requestAnimationFrame(step);
+  }
+  state.raf=requestAnimationFrame(step);
+ }
+ function decorateStats(root){
+  root.querySelectorAll('.stat').forEach((card)=>{
+   if(card.querySelector('.fx-icon-chip'))return;
+   const label=card.querySelector('.stat-label');if(!label)return;
+   const txt=label.textContent.trim().toLocaleLowerCase('tr-TR');
+   let glyph=txt.includes('adblue')?'AD':txt.includes('yakıt')?'LT':txt.includes('tüketim')?'Ø':txt.includes('sefer')?'↗':txt.includes('km')||txt.includes('mesafe')?'KM':txt.includes('branda')?'▤':txt.includes('kayıt')?'#':'•';
+   const c=document.createElement('span');c.className='fx-icon-chip';c.setAttribute('aria-hidden','true');c.textContent=glyph;card.insertBefore(c,label);
+  });
+ }
+ function chart(host,key,title,unit,entries){
+  if(!host)return;
+  let node=host.querySelector(':scope > [data-fk-chart="'+key+'"]');
+  const vals=entries.filter(e=>e.value!==null&&Number.isFinite(e.value)&&e.value>=0);
+  const signature=JSON.stringify(vals);
+  if(node&&node.dataset.fkSignature===signature)return;
+  if(!node){node=document.createElement('div');node.dataset.fkChart=key;node.className='fk-chart';host.prepend(node);}
+  node.dataset.fkSignature=signature;
+  watch(node);
+  node.replaceChildren();
+  const heading=document.createElement('div');heading.className='fk-chart-title';heading.textContent=title;
+  const u=document.createElement('small');u.textContent=unit;heading.append(u);node.append(heading);
+  if(!vals.length||!vals.some(e=>e.value>0)){const no=document.createElement('div');no.className='fk-chart-empty';no.textContent='Seçili dönemde grafik oluşturmak için kayıt yok.';node.append(no);return;}
+  const max=Math.max(1,...vals.map(e=>e.value));
+  const bars=document.createElement('div');bars.className='fk-chart-bars';bars.style.setProperty('--fk-cols',String(vals.length));
+  const labels=document.createElement('div');labels.className='fk-chart-labels';labels.style.setProperty('--fk-cols',String(vals.length));
+  vals.forEach((e,i)=>{
+   const slot=document.createElement('div');slot.className='fk-bar-slot';
+   const value=document.createElement('span');value.className='fk-bar-value';value.textContent=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(e.value);
+   const track=document.createElement('div');track.className='fk-bar-track';const b=document.createElement('div');b.className='fk-bar'+(e.alt?' fk-alt':'');
+   b.style.setProperty('--fk-height',(e.value/max*100)+'%');b.style.setProperty('--fk-delay',(i*95)+'ms');b.setAttribute('aria-hidden','true');track.append(b);slot.append(value,track);bars.append(slot);
+   const l=document.createElement('span');l.textContent=e.label;l.title=e.label;labels.append(l);
+  });node.append(bars,labels);
+ }
+ function refreshCharts(){
+  const ring=$('overviewDonut');
+  if(ring&&visible(ring)){
+   watch(ring);
+   const f=readNumber($('adminFuel')?.textContent),d=readNumber($('adminAdblue')?.textContent);
+   if(f!==null&&d!==null&&f+d>0){const angle=(f/(f+d)*360)+'deg';if(ring.style.getPropertyValue('--fk-fuel-angle')!==angle)ring.style.setProperty('--fk-fuel-angle',angle);ring.setAttribute('data-fk-ring-data','1');}
+   else ring.removeAttribute('data-fk-ring-data');
+  }
+  const a=$('adminAnalysis');
+  if(visible(a)){
+   const allRows=[...a.querySelectorAll('.rank-row')];
+   const rows=allRows.slice(0,8).map((r,i)=>{
+    const nm=r.querySelector('.rank-name'),v=r.querySelector('.rank-val');
+    return {label:nm?.childNodes[0]?.textContent?.trim()||'Şoför '+(i+1),value:readNumber(v?.childNodes[0]?.textContent)};
+   });
+   if(rows.length)chart(a,'consumption',allRows.length>8?'En düşük tüketim · ilk 8':'Tüketim karşılaştırması','lt/100 km',rows);
+  }
+  // Use actual amounts rendered by existing driver summary, present independent of the form.
+  const df=$('driverFuel'),da=$('driverAdblue');
+  const summary=$('driverSummaryTitle')?.closest('section');
+  if(summary&&visible(summary)){
+   let host=summary.querySelector(':scope > .fk-driver-charts');
+   if(!host){host=document.createElement('div');host.className='fk-driver-charts';summary.append(host);}
+   chart(host,'fuel','Yakıt dağılımı','litre',[{label:'Mazot',value:readNumber(df?.textContent)},{label:'AdBlue',value:readNumber(da?.textContent),alt:true}]);
+  }
+  roots.forEach(root=>{root.querySelectorAll('.earn-line-wrap').forEach(watch);root.querySelectorAll('.earn-path:not([pathLength])').forEach(p=>p.setAttribute('pathLength','1'));});
+ }
+ let previous=null;
+ function currentView(){
+  if(visible(admin))return admin.querySelector('.view:not(.hidden)');
+  if(visible(driver))return [...driver.querySelectorAll('.driver-views > div')].find(v=>!v.hidden&&visible(v));
+  return null;
+ }
+ function run(){
+  const view=currentView();
+  if(view!==previous){
+   previous?.classList.remove('fk-view-in');
+   view?.classList.add('fk-view-in');
+   numericIds.forEach(id=>{const el=$(id);if(!el||!visible(el))return;const old=counters.get(el);if(old?.raf)cancelAnimationFrame(old.raf);counters.delete(el);el.removeAttribute('data-fk-count');});
+   previous=view;
+  }
+  roots.forEach(root=>{if(visible(root))decorateStats(root)});
+  numericIds.forEach(id=>counter($(id)));
+  refreshCharts();
+ }
+ let queued=false;
+ const schedule=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;run();});}};
+ const observer=new MutationObserver(records=>{
+  if(records.some(r=>!r.target.closest?.('[data-fk-chart],.fx-icon-chip,.fk-driver-charts') && !(r.type==='attributes'&&r.attributeName==='class'&&r.target.classList?.contains('fk-view-in'))))schedule();
+ });
+ roots.forEach(root=>observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden','style']}));
+ reduced.addEventListener?.('change',schedule);schedule();
+})();
+
+</script>
 </body>
 </html>
