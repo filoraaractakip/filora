@@ -1344,6 +1344,53 @@ body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal input[type="date"]::-web
 @media(prefers-reduced-motion:reduce){#driverApp .filora-ann-banner{animation:none}}
 
 </style>
+<style id="filora-speed-mobile">
+/* FILORA Speed edition — retain glass gradients and responsive accents, lower mobile repaint cost. */
+@media (max-width:900px), (hover:none) and (pointer:coarse){
+  :is(#adminApp,#driverApp)::before,
+  :is(#adminApp,#driverApp)::after{
+    animation:none!important;
+    background-position:18% 22%,70% 32%,95% 85%;
+  }
+  :is(#adminApp,#driverApp) .stat::after,
+  :is(#adminApp,#driverApp) :is(.btn-orange,.btn-primary,.btn-save),
+  #adminApp .live i{
+    animation:none!important;
+  }
+  /* Warm and translucent surfaces remain visually equivalent without nested live blur. */
+  :is(#adminApp,#driverApp) :is(.panel,.stat,.content-bar,.sidebar,.vehicle-status-card,.chat-dock){
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  #driverApp #driverFuelView>section:nth-of-type(3){
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  :is(#adminApp,#driverApp) .panel{
+    box-shadow:0 7px 18px #0004,inset 0 1px 0 #fff1;
+  }
+  :is(#adminApp,#driverApp) .stat{
+    box-shadow:0 6px 13px #0003,inset 0 1px 0 #fff1;
+    transition:border-color .14s;
+  }
+  :is(#adminApp,#driverApp) .stat:hover{transform:none;box-shadow:0 6px 13px #0003,inset 0 1px 0 #fff1}
+  :is(#adminApp,#driverApp) .fk-view-in > :is(.panel,.stats,.admin-grid,.driver-earnings-dashboard,.fk-chart){
+    animation:fk-mobile-in .18s ease-out both;
+    animation-delay:0ms!important;
+  }
+  :is(#adminApp,#driverApp) .fk-chart.fk-visible .fk-bar{animation-duration:.45s;animation-delay:0ms}
+  :is(#adminApp,#driverApp) .overview-donut.fk-visible::before{animation-duration:.5s}
+  :is(#adminApp,#driverApp) .earn-line-wrap.fk-visible .earn-path[pathLength="1"]{animation-duration:.5s}
+  :is(#adminApp,#driverApp) :is(.earn-point,.earn-area){animation-duration:.25s;animation-delay:0s}
+  :is(#adminApp,#driverApp) .rank-fill{animation-duration:.4s}
+  :is(#adminApp,#driverApp) .earn-path{filter:none}
+  :is(#adminApp,#driverApp) .fk-bar{box-shadow:inset 0 1px 0 #fff4}
+  @keyframes fk-mobile-in{from{opacity:.95;transform:translateY(3px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){
+  :is(#adminApp,#driverApp) .fk-view-in > *{animation:none!important}
+}
+</style>
 </head>
 
 <body>
@@ -2892,18 +2939,12 @@ function showStatus(elementId,message,type){
 }
 
 
+var filoraIstanbulDateFormatter;
 function getIstanbulDateString(date=new Date()){
-
-  const parts=
-    new Intl.DateTimeFormat(
-      "en-CA",
-      {
-        timeZone:"Europe/Istanbul",
-        year:"numeric",
-        month:"2-digit",
-        day:"2-digit"
-      }
-    ).formatToParts(date);
+  const formatter=filoraIstanbulDateFormatter || (filoraIstanbulDateFormatter=new Intl.DateTimeFormat("en-CA",{
+    timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"
+  }));
+  const parts=formatter.formatToParts(date);
 
   const obj={};
 
@@ -3229,31 +3270,30 @@ function getRecordTime(record){
 }
 
 
+var filoraRecordTimeCache;
 function getRecordDateTimeValue(record){
-
-  const date=
-    getRecordDate(record);
-
-  const time=
-    (record.fuel_time || "00:00")
-      .slice(0,5);
-
-  return new Date(
-    `${date}T${time}:00+03:00`
-  ).getTime();
+  if(!filoraRecordTimeCache)filoraRecordTimeCache=new WeakMap();
+  const stamp=record.fuel_date,clock=record.fuel_time,created=record.created_at;
+  const cached=filoraRecordTimeCache.get(record);
+  if(cached&&cached.stamp===stamp&&cached.clock===clock&&cached.created===created)return cached.value;
+  const date=getRecordDate(record);
+  const time=(clock || "00:00").slice(0,5);
+  const value=new Date(`${date}T${time}:00+03:00`).getTime();
+  filoraRecordTimeCache.set(record,{stamp,clock,created,value});
+  return value;
 }
 
 
+var filoraNumberFormatters;
 function formatNumber(value,digits=2){
-
-  return Number(value || 0)
-    .toLocaleString(
-      "tr-TR",
-      {
-        minimumFractionDigits:digits,
-        maximumFractionDigits:digits
-      }
-    );
+  const key=Number(digits);
+  if(!filoraNumberFormatters)filoraNumberFormatters=new Map();
+  let fmt=filoraNumberFormatters.get(key);
+  if(!fmt){
+    fmt=new Intl.NumberFormat("tr-TR",{minimumFractionDigits:digits,maximumFractionDigits:digits});
+    filoraNumberFormatters.set(key,fmt);
+  }
+  return fmt.format(Number(value || 0));
 }
 
 
@@ -3467,6 +3507,8 @@ function showDriverPanel(){
 
 async function loadDriverData(){
 
+  // Start trip network requests early, but never delay the fuel screen for them.
+  const tripData=Promise.allSettled([loadTripOptions(),loadDriverTrips()]);
   await Promise.all([
     loadDriverRecords(),
     loadMonthlyStartsForDriver(),
@@ -3481,7 +3523,8 @@ async function loadDriverData(){
   renderDriverSummary();
   renderDriverHistory();
   renderDriverMonthKm();
-  await loadDriverTripData();
+  await tripData;
+  await loadDriverTripData(true);
   renderDriverEarnings();
   renderDriverDeductions();
   renderAltUi();
@@ -4042,9 +4085,8 @@ function handlePhotoSelection(file){
     );
 
 
-  const url=
-    URL.createObjectURL(file);
-
+  if(image.src?.startsWith("blob:"))URL.revokeObjectURL(image.src);
+  const url=URL.createObjectURL(file);
 
   image.src=url;
 
@@ -4101,7 +4143,8 @@ function removeSelectedPhoto(){
     gallery.value="";
 
   if(image)
-    image.src="";
+    if(image.src?.startsWith("blob:"))URL.revokeObjectURL(image.src);
+  image.src="";
 
   if(name)
     name.textContent="";
@@ -5157,8 +5200,10 @@ async function notifyFuelPurchased(){
   }
 }
 
+let filoraAdminLoads=0;
 async function loadAdminData(){
 
+  filoraAdminLoads++;
   try{
 
     await Promise.all([
@@ -5181,8 +5226,6 @@ async function loadAdminData(){
     renderMonthlyStarts();
     renderDriverManagement();
     renderAdminVehicles();
-    renderAdminStats();
-    renderRecords();
     renderAdminTrips();
     renderAdminTripStats();
     renderAdminDriverEarnings();
@@ -5190,8 +5233,6 @@ async function loadAdminData(){
     renderAdminLeaves();
     renderAdminAnnouncements();
     renderAdminAlt();
-    renderAdminYedek();
-    renderAdminDeductions();
     renderAdminDocs();
 
     applyAutomaticDateRanges();
@@ -5207,6 +5248,8 @@ async function loadAdminData(){
       "Admin yükleme hatası:",
       error
     );
+  }finally{
+    filoraAdminLoads--;
   }
 }
 
@@ -6285,12 +6328,11 @@ function getBrandaFee(){
 }
 
 async function loadTripOptions(){
-  await loadIlIlce();
-  const {data,error}=await supabaseClient
-    .from("trip_options")
-    .select("*")
-    .order("sort_order",{ascending:true})
-    .order("created_at",{ascending:true});
+  const [, {data,error}]=await Promise.all([
+    loadIlIlce(),
+    supabaseClient.from("trip_options").select("*")
+      .order("sort_order",{ascending:true}).order("created_at",{ascending:true})
+  ]);
 
   if(error){
     console.error("Sefer seçenekleri:",error);
@@ -6343,9 +6385,9 @@ async function loadDriverTrips(){
   }
 }
 
-async function loadDriverTripData(){
+async function loadDriverTripData(alreadyLoaded=false){
 
-  await Promise.all([loadTripOptions(),loadDriverTrips()]);
+  if(!alreadyLoaded)await Promise.all([loadTripOptions(),loadDriverTrips()]);
 
   const load=optionsOf("load");
   const amt=optionsOf("amount");
@@ -8412,6 +8454,7 @@ async function refreshAdmin(manual){
 
   const app=document.getElementById("adminApp");
   if(!app || app.classList.contains("hidden"))return;
+  if(filoraAdminLoads>0)return;
 
   if(!manual){
     if(document.hidden)return;
@@ -13299,9 +13342,12 @@ function clearAdminDeductionFilters(){
  if(!admin||!driver)return;
  const roots=[admin,driver];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const mobile=matchMedia('(max-width:900px), (hover:none) and (pointer:coarse)');
  const numericIds=['adminFuel','adminAdblue','adminRecords','adminConsumption','adminTripCount','adminTripTotal','adminTripBranda','driverFuel','driverAdblue','driverDistance','driverConsumption','adminFuelEarning','adminKmEarning','adminTripEarning','adminTotalEarning','driverFuelRateEarning','driverKmEarning','driverTripEarning','driverTotalEarning'];
  const $=id=>document.getElementById(id);
  const visible=el=>el&&el.getClientRects().length>0;
+ const smallFormats=new Map();
+ const countFormat=decimals=>{if(!smallFormats.has(decimals))smallFormats.set(decimals,new Intl.NumberFormat("tr-TR",{minimumFractionDigits:decimals,maximumFractionDigits:decimals}));return smallFormats.get(decimals);};
  function readNumber(text){
   const r=String(text??'').trim().match(/^(-?\d[\d.,\s]*)(?:\s*(?:lt|km|TL|₺))?$/i);
   if(!r)return null;
@@ -13314,8 +13360,8 @@ function clearAdminDeductionFilters(){
   items.forEach(item=>item.target.classList.toggle('fk-visible',item.isIntersecting));
  },{threshold:.14}):null;
  function watch(el){if(!io||!el||watched.has(el))return;watched.add(el);el.classList.add('fk-observed');io.observe(el);}
- function counter(el){
-  if(!el||!visible(el))return;
+ function counter(el,view){
+  if(!el||!view||!view.contains(el)||!visible(el))return;
   const s=el.textContent.trim(),n=readNumber(s);
   const old=counters.get(el);
   if(old?.s===s)return;
@@ -13324,13 +13370,15 @@ function clearAdminDeductionFilters(){
   if(n===null||n===0||reduced.matches)return;
   const from=old&&old.n!==null?old.n:0;
   const decimals=s.includes(',')?Math.min(2,s.split(',')[1].length):0;
-  const fmt=new Intl.NumberFormat('tr-TR',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
-  const start=performance.now();
+  const fmt=countFormat(decimals);
+  const start=performance.now(),duration=mobile.matches?450:850;
+  let last=0;
   function step(t){
-   if(!visible(el)||reduced.matches||el.textContent.trim()!==s){el.removeAttribute('data-fk-count');return;}
-   const p=Math.min(1,(t-start)/1000);
+   // Avoid forcing layout on every tick; animate only the currently selected view.
+   if(document.hidden||previous!==view||reduced.matches||el.textContent.trim()!==s){el.removeAttribute('data-fk-count');return;}
+   const p=Math.min(1,(t-start)/duration);
    if(p>=1){el.removeAttribute('data-fk-count');return;}
-   el.setAttribute('data-fk-count',fmt.format(from+(n-from)*(1-Math.pow(1-p,3))));
+   if(!mobile.matches||t-last>=48){last=t;el.setAttribute('data-fk-count',fmt.format(from+(n-from)*(1-Math.pow(1-p,3))));}
    state.raf=requestAnimationFrame(step);
   }
   state.raf=requestAnimationFrame(step);
@@ -13368,16 +13416,16 @@ function clearAdminDeductionFilters(){
    const l=document.createElement('span');l.textContent=e.label;l.title=e.label;labels.append(l);
   });node.append(bars,labels);
  }
- function refreshCharts(){
+ function refreshCharts(view){
   const ring=$('overviewDonut');
-  if(ring&&visible(ring)){
+  if(ring&&view.contains(ring)&&visible(ring)){
    watch(ring);
    const f=readNumber($('adminFuel')?.textContent),d=readNumber($('adminAdblue')?.textContent);
    if(f!==null&&d!==null&&f+d>0){const angle=(f/(f+d)*360)+'deg';if(ring.style.getPropertyValue('--fk-fuel-angle')!==angle)ring.style.setProperty('--fk-fuel-angle',angle);ring.setAttribute('data-fk-ring-data','1');}
    else ring.removeAttribute('data-fk-ring-data');
   }
   const a=$('adminAnalysis');
-  if(visible(a)){
+  if(a&&view.contains(a)&&visible(a)){
    const allRows=[...a.querySelectorAll('.rank-row')];
    const rows=allRows.slice(0,8).map((r,i)=>{
     const nm=r.querySelector('.rank-name'),v=r.querySelector('.rank-val');
@@ -13388,39 +13436,64 @@ function clearAdminDeductionFilters(){
   // Use actual amounts rendered by existing driver summary, present independent of the form.
   const df=$('driverFuel'),da=$('driverAdblue');
   const summary=$('driverSummaryTitle')?.closest('section');
-  if(summary&&visible(summary)){
+  if(summary&&view.contains(summary)&&visible(summary)){
    let host=summary.querySelector(':scope > .fk-driver-charts');
    if(!host){host=document.createElement('div');host.className='fk-driver-charts';summary.append(host);}
    chart(host,'fuel','Yakıt dağılımı','litre',[{label:'Mazot',value:readNumber(df?.textContent)},{label:'AdBlue',value:readNumber(da?.textContent),alt:true}]);
   }
-  roots.forEach(root=>{root.querySelectorAll('.earn-line-wrap').forEach(watch);root.querySelectorAll('.earn-path:not([pathLength])').forEach(p=>p.setAttribute('pathLength','1'));});
+  view.querySelectorAll('.earn-line-wrap').forEach(watch);view.querySelectorAll('.earn-path:not([pathLength])').forEach(p=>p.setAttribute('pathLength','1'));
  }
  let previous=null;
  function currentView(){
-  if(visible(admin))return admin.querySelector('.view:not(.hidden)');
-  if(visible(driver))return [...driver.querySelectorAll('.driver-views > div')].find(v=>!v.hidden&&visible(v));
+  if(!admin.classList.contains('hidden'))return admin.querySelector('.view:not(.hidden)');
+  if(!driver.classList.contains('hidden'))return [...driver.querySelectorAll('.driver-views > div')].find(v=>!v.hidden)||null;
   return null;
  }
  function run(){
+  if(document.hidden)return;
   const view=currentView();
   if(view!==previous){
    previous?.classList.remove('fk-view-in');
    view?.classList.add('fk-view-in');
-   numericIds.forEach(id=>{const el=$(id);if(!el||!visible(el))return;const old=counters.get(el);if(old?.raf)cancelAnimationFrame(old.raf);counters.delete(el);el.removeAttribute('data-fk-count');});
+   numericIds.forEach(id=>{const el=$(id);if(!el)return;const old=counters.get(el);if(old?.raf)cancelAnimationFrame(old.raf);counters.delete(el);el.removeAttribute('data-fk-count');});
    previous=view;
   }
-  roots.forEach(root=>{if(visible(root))decorateStats(root)});
-  numericIds.forEach(id=>counter($(id)));
-  refreshCharts();
+  if(!view)return;
+  decorateStats(view);
+  numericIds.forEach(id=>counter($(id),view));
+  refreshCharts(view);
  }
  let queued=false;
- const schedule=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;run();});}};
+ function schedule(){
+  if(queued||document.hidden)return;
+  queued=true;
+  const perform=()=>requestAnimationFrame(()=>{
+   queued=false;
+   // Ignore our own synchronous visual mutations, so decorating one card cannot trigger another full scan.
+   observer.disconnect();
+   try{run();}finally{observe();}
+  });
+  if(mobile.matches)setTimeout(perform,30);else perform();
+ }
  const observer=new MutationObserver(records=>{
-  if(records.some(r=>!r.target.closest?.('[data-fk-chart],.fx-icon-chip,.fk-driver-charts') && !(r.type==='attributes'&&r.attributeName==='class'&&r.target.classList?.contains('fk-view-in'))))schedule();
+  if(records.some(r=>{
+   const el=r.target.nodeType===1?r.target:r.target.parentElement;
+   if(!el)return false;
+   if(r.type==='attributes'&&(roots.includes(el)||el.matches('.view,.driver-views > div')))return true;
+   if(!previous||!previous.contains(el))return false;
+   if(el.closest('[data-fk-chart],.fx-icon-chip,.fk-driver-charts'))return false;
+   if(r.type==='attributes'&&r.attributeName==='class'&&el.matches('.overview-donut,.earn-line-wrap'))return false;
+   return true;
+  }))schedule();
  });
- roots.forEach(root=>observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden','style']}));
- reduced.addEventListener?.('change',schedule);schedule();
+ function observe(){roots.forEach(root=>observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden','style']}));}
+ observe();
+ reduced.addEventListener?.('change',schedule);
+ mobile.addEventListener?.('change',schedule);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
+ schedule();
 })();
+
 
 </script>
 </body>
