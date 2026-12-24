@@ -12423,11 +12423,13 @@ async function editAltSession(id,isAdmin){
   if(!v)return;
   if(!isAdmin && v.driver_id!==currentUser.id)return;
 
-  const linked=records.filter(r=>r.vehicle_change_id===id);
-  const rec=linked.length===1?linked[0]:null;
+  const linked=records
+    .filter(r=>r.vehicle_change_id===id)
+    .sort((a,b)=>getRecordDateTimeValue(a)-getRecordDateTimeValue(b));
+  const curFuel=linked.reduce((t,r)=>t+Number(r.fuel_liters||0),0);
+  const curAdblue=linked.reduce((t,r)=>t+Number(r.adblue_liters||0),0);
   /* Şoför panelinden girilen kayıt: başlangıç km 0, bitiş km = araçla yapılan km */
   const panelStyle=Number(v.start_km||0)===0 && !!v.end_at;
-  const canEditFuel=panelStyle || linked.length===1;
 
   const plateIn=prompt("Yedek araç plakası:",v.plate);
   if(plateIn===null)return;
@@ -12452,20 +12454,31 @@ async function editAltSession(id,isAdmin){
     }
   }
 
-  let fuel=null, adblue=null;
-  if(canEditFuel){
-    const fIn=prompt("Akaryakıt (litre):",rec?.fuel_liters??0);
-    if(fIn===null)return;
-    const aIn=prompt("AdBlue (litre):",rec?.adblue_liters??0);
-    if(aIn===null)return;
-    fuel=parseDecimalInput(fIn,0);
-    adblue=parseDecimalInput(aIn,0);
-    if(!Number.isFinite(fuel)||!Number.isFinite(adblue)||fuel<0||adblue<0){
-      alert("Akaryakıt ve AdBlue için geçerli bir sayı girin (örn. 45,5).");
+  const fLabel=linked.length>1 ? "Toplam akaryakıt (litre) — "+linked.length+" kayıt toplamı:" : "Akaryakıt (litre):";
+  const aLabel=linked.length>1 ? "Toplam AdBlue (litre) — "+linked.length+" kayıt toplamı:" : "AdBlue (litre):";
+  const fIn=prompt(fLabel,curFuel);
+  if(fIn===null)return;
+  const aIn=prompt(aLabel,curAdblue);
+  if(aIn===null)return;
+  const fuel=parseDecimalInput(fIn,0);
+  const adblue=parseDecimalInput(aIn,0);
+  if(!Number.isFinite(fuel)||!Number.isFinite(adblue)||fuel<0||adblue<0){
+    alert("Akaryakıt ve AdBlue için geçerli bir sayı girin (örn. 45,5).");
+    return;
+  }
+
+  /* Birden fazla kayıt varsa farkı son kayda uygula */
+  const last=linked.length?linked[linked.length-1]:null;
+  let newLastFuel=null,newLastAdblue=null;
+  if(last){
+    newLastFuel=Number(last.fuel_liters||0)+(fuel-curFuel);
+    newLastAdblue=Number(last.adblue_liters||0)+(adblue-curAdblue);
+    if(newLastFuel<-0.0001||newLastAdblue<-0.0001){
+      alert("Girilen toplam, bu kullanımdaki önceki yakıt kayıtlarının altına düşüyor. Önce Yakıt kayıtları listesinden ilgili kayıtları düzeltin.");
       return;
     }
-  }else if(linked.length>1){
-    toast("Bu kullanımda birden fazla yakıt kaydı var. Akaryakıtı Yakıt kayıtları listesinden düzeltin.");
+    newLastFuel=Math.max(0,Math.round(newLastFuel*100)/100);
+    newLastAdblue=Math.max(0,Math.round(newLastAdblue*100)/100);
   }
 
   const reasonIn=prompt("Neden:",v.reason||"");
@@ -12485,22 +12498,21 @@ async function editAltSession(id,isAdmin){
     return;
   }
 
-  if(canEditFuel){
-    if(rec){
-      const upd={fuel_liters:fuel,adblue_liters:adblue,alt_plate:plate};
-      if(panelStyle)upd.km=endKm;
-      let fq=supabaseClient.from("fuel_records").update(upd).eq("id",rec.id);
-      if(!isAdmin)fq=fq.eq("driver_id",currentUser.id);
-      const {error:fe}=await fq;
-      if(fe){console.error(fe);alert("Akaryakıt güncellenemedi: "+fe.message);return;}
-    }else if(panelStyle && (fuel>0 || adblue>0)){
-      const day=v.end_at?getIstanbulDateString(new Date(v.end_at)):getIstanbulDateString();
-      const {error:ie}=await supabaseClient.from("fuel_records").insert({
-        driver_id:v.driver_id,fuel_liters:fuel,adblue_liters:adblue,km:endKm,
-        fuel_date:day,fuel_time:"12:00",receipt_path:null,alt_plate:plate,vehicle_change_id:id
-      });
-      if(ie){console.error(ie);alert("Akaryakıt kaydı eklenemedi: "+ie.message);return;}
-    }
+  if(last){
+    const upd={fuel_liters:newLastFuel,adblue_liters:newLastAdblue};
+    if(linked.length===1){upd.alt_plate=plate; if(panelStyle)upd.km=endKm;}
+    let fq=supabaseClient.from("fuel_records").update(upd).eq("id",last.id);
+    if(!isAdmin)fq=fq.eq("driver_id",currentUser.id);
+    const {error:fe}=await fq;
+    if(fe){console.error(fe);alert("Akaryakıt güncellenemedi: "+fe.message);return;}
+  }else if(fuel>0 || adblue>0){
+    const day=v.end_at?getIstanbulDateString(new Date(v.end_at)):(v.start_at?getIstanbulDateString(new Date(v.start_at)):getIstanbulDateString());
+    const recKm=endKm>0?endKm:startKm;
+    const {error:ie}=await supabaseClient.from("fuel_records").insert({
+      driver_id:v.driver_id,fuel_liters:fuel,adblue_liters:adblue,km:recKm,
+      fuel_date:day,fuel_time:"12:00",receipt_path:null,alt_plate:plate,vehicle_change_id:id
+    });
+    if(ie){console.error(ie);alert("Akaryakıt kaydı eklenemedi: "+ie.message);return;}
   }
 
   toast("Yedek araç kaydı güncellendi.");
