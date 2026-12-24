@@ -7813,6 +7813,9 @@ async function buildTripsPdf(ctx){
       }
     }
     const kmTxt=v=>(v>0 ? formatNumber(v,0) : "—");
+    const ownKmPdf=(kmS>0 && kmE>=kmS) ? (kmE-kmS) : 0;
+    let altKmPdf=0;
+    try{altKmPdf=Number(driverAltDistance(pr.driverId,pr.start,pr.end))||0;}catch(e){console.warn("Yedek araç km:",e);}
 
     /* Yakıt: aldığın yakıt ÷ km × 100 = tüketim % (full'den full'e) */
     const fp=getFuelPeriods(pr.driverId).filter(p=>dateInRange(p.endDate,pr.start,pr.end));
@@ -7842,8 +7845,8 @@ async function buildTripsPdf(ctx){
     doc.autoTable(Object.assign({},small,{
       startY:y2,
       margin:{top:33,left:14+fuelW+4,right:14},
-      head:[["Ay başı km","Ay sonu km","Toplam km"]],
-      body:[[kmTxt(kmS),kmTxt(kmE),(kmS>0 && kmE>=kmS) ? formatNumber(kmE-kmS,0) : "—"]],
+      head:[["Ay başı km","Ay sonu km","Yedek araç km","Toplam km"]],
+      body:[[kmTxt(kmS),kmTxt(kmE),(altKmPdf>0 ? formatNumber(altKmPdf,0) : "—"),((ownKmPdf+altKmPdf)>0 ? formatNumber(ownKmPdf+altKmPdf,0) : "—")]],
       styles:Object.assign({},small.styles,{halign:"right"}),
       headStyles:Object.assign({},small.headStyles,{halign:"right"})
     }));
@@ -8326,6 +8329,26 @@ function driverKmEarnings(driverId,start,end){
       }
     });
 
+  return total;
+}
+
+/* Şoförün yedek araçla yaptığı toplam km (driverKmEarnings ile aynı tarih mantığı) */
+function driverAltDistance(driverId,start,end){
+  let total=0;
+  vehicleChanges
+    .filter(v=>v.driver_id===driverId)
+    .forEach(v=>{
+      const st=altSessionStats(v);
+      const sessionDate=v.end_at
+        ? getIstanbulDateString(new Date(v.end_at))
+        : (records
+            .filter(r=>r.driver_id===driverId && r.vehicle_change_id===v.id)
+            .sort((a,b)=>getRecordDateTimeValue(b)-getRecordDateTimeValue(a))[0]?.fuel_date ||
+           getIstanbulDateString(new Date(v.start_at)));
+      if(st.distance!==null && dateInRange(sessionDate,start,end)){
+        total+=Number(st.distance||0);
+      }
+    });
   return total;
 }
 
