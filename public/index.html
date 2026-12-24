@@ -2184,6 +2184,10 @@ body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal input[type="date"]::-web
           Evraklar
           <span class="nav-badge hidden" id="navBadgeDocs"></span>
         </button>
+        <button type="button" class="nav-item" data-view="cop" onclick="showAdminView('cop')">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+          Çöp kutusu
+        </button>
         <button type="button" class="nav-item" data-view="rapor" onclick="showAdminView('rapor')">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v6m0 0l-2.5-2.5M12 17l2.5-2.5"/></svg>
           Rapor
@@ -2555,6 +2559,48 @@ body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal input[type="date"]::-web
                   </tr>
                 </thead>
                 <tbody id="adminAltTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+
+        <!-- ÇÖP KUTUSU -->
+        <section class="view hidden" id="view-cop">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Çöp kutusu <small class="muted-count" id="trashCount"></small></h2>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn-secondary" onclick="exportTrashPdf()">PDF indir</button>
+                <button type="button" class="btn-secondary" onclick="loadTrash()">Yenile</button>
+                <button type="button" class="btn-secondary" onclick="emptyTrash()">Çöpü boşalt</button>
+              </div>
+            </div>
+            <p class="page-subtitle" style="margin:-6px 0 16px">Silinen yakıt, sefer, yedek araç ve ceza/kesinti kayıtları burada durur. Yanlış silineni <b>Geri al</b> ile eski yerine döndürebilir, <b>Düzenle</b> ile düzeltebilir, <b>Kalıcı sil</b> ile tamamen kaldırabilirsiniz.</p>
+            <div class="filters" style="grid-template-columns:1fr 1.6fr auto">
+              <select id="trashType" onchange="renderAdminTrash()">
+                <option value="">Tüm türler</option>
+                <option value="fuel_records">Yakıt kaydı</option>
+                <option value="trips">Sefer</option>
+                <option value="vehicle_changes">Yedek araç</option>
+                <option value="driver_deductions">Ceza / kesinti</option>
+              </select>
+              <input type="text" id="trashSearch" placeholder="Şoför, plaka veya kayıt ara" oninput="renderAdminTrash()">
+              <button type="button" class="btn-secondary" onclick="clearTrashFilters()">Temizle</button>
+            </div>
+            <div class="table-wrap">
+              <table style="min-width:960px">
+                <thead>
+                  <tr>
+                    <th>Silinme zamanı</th>
+                    <th>Tür</th>
+                    <th>Şoför</th>
+                    <th>Kayıt</th>
+                    <th>Silen</th>
+                    <th>İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="trashTable"></tbody>
               </table>
             </div>
           </section>
@@ -7124,10 +7170,15 @@ async function saveTripModal(){
 }
 
 async function deleteTrip(id){
-  const ok=await askConfirm("Bu sefer kaydı silinsin mi?","Sil");
+  const ok=await askConfirm("Bu sefer kaydı çöp kutusuna taşınsın mı?","Çöpe taşı");
   if(!ok)return;
 
+  const trow=trips.find(x=>x.id===id);
+  const tids=trow ? await trashRows([{table:"trips",row:trow}]) : [];
+  if(!tids)return;
+
   const {error}=await supabaseClient.from("trips").delete().eq("id",id);
+  if(error && tids.length)await untrashIds(tids);
 
   if(error){
     console.error(error);
@@ -7135,22 +7186,25 @@ async function deleteTrip(id){
     return;
   }
 
-  toast("Sefer silindi.");
+  toast("Sefer çöp kutusuna taşındı.");
   await refreshTripsForPeriod();
 }
 
 async function deleteDriverTrip(id){
   const trip=trips.find(x=>x.id===id);
   if(!trip || trip.driver_id!==currentUser.id)return;
-  const ok=await askConfirm("Bu sefer kaydı silinsin mi?","Sil");
+  const ok=await askConfirm("Bu sefer kaydı çöp kutusuna taşınsın mı?","Çöpe taşı");
   if(!ok)return;
+  const tids=await trashRows([{table:"trips",row:trip}]);
+  if(!tids)return;
   const {error}=await supabaseClient.from("trips").delete().eq("id",id).eq("driver_id",currentUser.id);
+  if(error && tids.length)await untrashIds(tids);
   if(error){
     console.error(error);
     toast("Sefer silinemedi: "+error.message,"error");
     return;
   }
-  toast("Sefer silindi.");
+  toast("Sefer çöp kutusuna taşındı.");
   await loadDriverTrips();
   renderDriverTrips();
 }
@@ -8632,6 +8686,383 @@ function renderEarningsLineChartTo(targetId,months){
 }
 
 /* =========================================================
+   ÇÖP KUTUSU (silinen kayıtlar geri alınabilir)
+========================================================= */
+
+let trashItems=[];
+let trashOk=true;
+const TRASH_TYPES={
+  trips:"Sefer",
+  fuel_records:"Yakıt kaydı",
+  vehicle_changes:"Yedek araç",
+  driver_deductions:"Ceza / kesinti"
+};
+
+function trashDay(v){return v?String(v).slice(0,10):"";}
+
+function trashLabel(table,r,children){
+  try{
+    if(table==="trips"){
+      return fmtDate(r.trip_date)+" · "+(r.company||"—")+" · "+formatNumber(r.total!=null?r.total:(r.amount||0),0)+" TL"+(r.alt_plate?" · "+r.alt_plate:"");
+    }
+    if(table==="fuel_records"){
+      return fmtDate(r.fuel_date)+" · Mazot "+formatNumber(r.fuel_liters||0,2)+" lt · AdBlue "+formatNumber(r.adblue_liters||0,2)+" lt · "+(r.km?formatNumber(r.km,0)+" km":"km yok");
+    }
+    if(table==="vehicle_changes"){
+      const fc=((children&&children.fuel_records)||[]).length;
+      const tc=((children&&children.trips)||[]).length;
+      return (r.plate||"—")+" · "+fmtDate(trashDay(r.start_at))+" · "+fc+" yakıt kaydı · "+tc+" sefer";
+    }
+    if(table==="driver_deductions"){
+      return fmtDate(r.deduction_date)+" · "+(r.type||"Ceza")+" · "+formatNumber(r.amount||0,0)+" TL · "+(r.region||"—");
+    }
+  }catch(e){console.warn(e);}
+  return "Kayıt";
+}
+
+/* Kayıtları silmeden önce çöp kutusuna yazar. Başarılıysa eklenen id'leri döndürür,
+   silme iptal edilmeliyse null döndürür. */
+async function trashRows(entries){
+  if(!entries||!entries.length)return [];
+  const ids=[];
+  const payload=entries.map(e=>{
+    const id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():null;
+    ids.push(id);
+    const row={
+      table_name:e.table,
+      record_id:String(e.row.id),
+      driver_id:e.row.driver_id||null,
+      label:trashLabel(e.table,e.row,e.children),
+      data:e.row,
+      children:e.children||null,
+      deleted_by:currentUser.id
+    };
+    if(id)row.id=id;
+    return row;
+  });
+  const {error}=await supabaseClient.from("trash_bin").insert(payload);
+  if(error){
+    console.error(error);
+    if(/trash_bin|relation|schema cache|does not exist/i.test(error.message||"")){
+      const ok=await askConfirm("Çöp kutusu henüz kurulmamış (SQL çalıştırılmamış). Kayıt GERİ ALINAMAYACAK şekilde kalıcı silinsin mi?","Kalıcı sil");
+      return ok?[]:null;
+    }
+    alert("Çöp kutusuna taşınamadı, silme iptal edildi: "+error.message);
+    return null;
+  }
+  return ids.filter(Boolean);
+}
+
+async function untrashIds(ids){
+  if(!ids||!ids.length)return;
+  try{await supabaseClient.from("trash_bin").delete().in("id",ids);}catch(e){console.warn(e);}
+}
+
+async function loadTrash(){
+  const {data,error}=await supabaseClient.from("trash_bin").select("*").order("deleted_at",{ascending:false});
+  if(error){
+    console.error(error);
+    trashOk=false;
+    trashItems=[];
+  }else{
+    trashOk=true;
+    trashItems=data||[];
+  }
+  renderAdminTrash();
+}
+
+function trashDriverName(id){
+  const p=profiles.find(x=>x.id===id);
+  return p ? (p.full_name||p.plate||"Şoför") : "—";
+}
+
+function getFilteredTrash(){
+  const type=(document.getElementById("trashType")||{}).value||"";
+  const q=((document.getElementById("trashSearch")||{}).value||"").trim().toLocaleLowerCase("tr-TR");
+  return trashItems.filter(it=>{
+    if(type && it.table_name!==type)return false;
+    if(q){
+      const hay=(trashDriverName(it.driver_id)+" "+(it.label||"")+" "+(TRASH_TYPES[it.table_name]||"")).toLocaleLowerCase("tr-TR");
+      if(!hay.includes(q))return false;
+    }
+    return true;
+  });
+}
+
+function clearTrashFilters(){
+  const t=document.getElementById("trashType"),q=document.getElementById("trashSearch");
+  if(t)t.value="";
+  if(q)q.value="";
+  renderAdminTrash();
+}
+
+function renderAdminTrash(){
+  const body=document.getElementById("trashTable");
+  const cnt=document.getElementById("trashCount");
+  if(!body)return;
+  if(!trashOk){
+    body.innerHTML='<tr><td colspan="6"><div class="empty">Çöp kutusu tablosu kurulmamış. Supabase &rarr; SQL Editor\'de çöp kutusu SQL\'ini bir kez çalıştırın.</div></td></tr>';
+    if(cnt)cnt.textContent="";
+    return;
+  }
+  const list=getFilteredTrash();
+  if(cnt)cnt.textContent=list.length+" kayıt";
+  if(!list.length){
+    body.innerHTML='<tr><td colspan="6"><div class="empty">Çöp kutusu boş.</div></td></tr>';
+    return;
+  }
+  body.innerHTML=list.map(it=>`
+    <tr>
+      <td>${escapeHtml(fmtDateTime(it.deleted_at))}</td>
+      <td>${escapeHtml(TRASH_TYPES[it.table_name]||it.table_name)}</td>
+      <td>${escapeHtml(trashDriverName(it.driver_id))}</td>
+      <td>${escapeHtml(it.label||"")}</td>
+      <td>${escapeHtml(trashDriverName(it.deleted_by))}</td>
+      <td>
+        <div class="actions">
+          <button type="button" onclick="restoreTrash('${it.id}')">Geri al</button>
+          <button type="button" onclick="editTrash('${it.id}')">Düzenle</button>
+          <button type="button" class="danger" onclick="purgeTrash('${it.id}')">Kalıcı sil</button>
+        </div>
+      </td>
+    </tr>`).join("");
+}
+
+function trashErrorText(err){
+  const m=(err&&err.message)||"";
+  if(err&&err.code==="23505"||/duplicate key/i.test(m))return "Bu kayıt zaten geri alınmış görünüyor (aynı kayıt mevcut).";
+  if(err&&err.code==="23503"||/foreign key/i.test(m))return "Bağlı kayıt bulunamadı (şoför ya da yedek araç kaydı silinmiş olabilir). Önce bağlı yedek araç kaydını geri alın.";
+  if(/row-level security/i.test(m))return "Yetki hatası (RLS). Admin için ekleme izni gerekiyor: "+m;
+  return m||"bilinmeyen hata";
+}
+
+async function restoreTrash(id){
+  const it=trashItems.find(x=>x.id===id);
+  if(!it)return;
+  const ok=await askConfirm("Bu kayıt eski yerine geri alınsın mı?","Geri al");
+  if(!ok)return;
+
+  const sb=supabaseClient;
+  const d=it.data;
+  let err=null;
+  let insertedFuel=false;
+
+  if(it.table_name==="vehicle_changes"){
+    const ch=it.children||{};
+    ({error:err}=await sb.from("vehicle_changes").insert(d));
+    if(!err && (ch.fuel_records||[]).length){
+      ({error:err}=await sb.from("fuel_records").insert(ch.fuel_records));
+      if(!err)insertedFuel=true;
+    }
+    if(!err && (ch.trips||[]).length){
+      ({error:err}=await sb.from("trips").insert(ch.trips));
+    }
+    if(err){
+      /* yarım kalan geri almayı temizle */
+      try{
+        if(insertedFuel)await sb.from("fuel_records").delete().eq("vehicle_change_id",d.id);
+        await sb.from("vehicle_changes").delete().eq("id",d.id);
+      }catch(e){console.warn(e);}
+    }
+  }else{
+    ({error:err}=await sb.from(it.table_name).insert(d));
+  }
+
+  if(err){
+    console.error(err);
+    alert("Geri alınamadı: "+trashErrorText(err));
+    return;
+  }
+
+  const {error:de}=await sb.from("trash_bin").delete().eq("id",id);
+  if(de)console.warn(de);
+  toast("Kayıt geri alındı.");
+  await loadTrash();
+  try{await loadAdminData();}catch(e){console.warn(e);}
+}
+
+async function editTrash(id){
+  const it=trashItems.find(x=>x.id===id);
+  if(!it)return;
+  const d={...it.data};
+  const ask=(m,def)=>prompt(m,def==null?"":def);
+  const askDate=(m,def)=>{
+    const v=ask(m,def);
+    if(v===null)return null;
+    const t=v.trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(t)){alert("Tarihi YYYY-AA-GG biçiminde yazın (örn. 2026-10-06).");return null;}
+    return t;
+  };
+  const askNum=(m,def)=>{
+    const v=ask(m,def);
+    if(v===null)return null;
+    const n=parseDecimalInput(v,0);
+    if(!Number.isFinite(n)||n<0){alert("Geçerli bir sayı girin.");return null;}
+    return n;
+  };
+
+  if(it.table_name==="trips"){
+    const dt=askDate("Sefer tarihi (YYYY-AA-GG):",d.trip_date); if(dt===null)return;
+    const co=ask("Firma:",d.company||""); if(co===null)return;
+    const am=askNum("Sefer tutarı (TL):",d.amount); if(am===null)return;
+    const delta=am-Number(d.amount||0);
+    d.trip_date=dt;
+    if(co.trim())d.company=co.trim();
+    d.amount=am;
+    if(d.total!=null)d.total=Math.round((Number(d.total)+delta)*100)/100;
+  }else if(it.table_name==="fuel_records"){
+    const dt=askDate("Tarih (YYYY-AA-GG):",d.fuel_date); if(dt===null)return;
+    const f=askNum("Akaryakıt (litre):",d.fuel_liters||0); if(f===null)return;
+    const a=askNum("AdBlue (litre):",d.adblue_liters||0); if(a===null)return;
+    const k=askNum("KM:",d.km||0); if(k===null)return;
+    d.fuel_date=dt; d.fuel_liters=f; d.adblue_liters=a; d.km=k;
+  }else if(it.table_name==="vehicle_changes"){
+    const pl=ask("Yedek araç plakası:",d.plate); if(pl===null)return;
+    d.plate=formatPlate(pl||d.plate);
+    if(Number(d.start_km||0)===0 && d.end_at){
+      const k=askNum("Araçla yapılan KM:",d.end_km||0); if(k===null)return;
+      d.end_km=k;
+    }else{
+      const sk=askNum("Başlangıç KM:",d.start_km||0); if(sk===null)return;
+      d.start_km=sk;
+      if(d.end_at){const ek=askNum("Bitiş KM:",d.end_km||0); if(ek===null)return; d.end_km=ek;}
+    }
+  }else if(it.table_name==="driver_deductions"){
+    const am=askNum("Tutar (TL):",d.amount||0); if(am===null)return;
+    const dt=askDate("Tarih (YYYY-AA-GG):",d.deduction_date); if(dt===null)return;
+    const rg=ask("Bölge / yer:",d.region||""); if(rg===null)return;
+    const nt=ask("Not:",d.note||""); if(nt===null)return;
+    d.amount=am; d.deduction_date=dt; if(rg.trim())d.region=rg.trim(); d.note=nt.trim()||null;
+  }else return;
+
+  const label=trashLabel(it.table_name,d,it.children);
+  const {error}=await supabaseClient.from("trash_bin").update({data:d,label}).eq("id",id);
+  if(error){console.error(error);alert("Düzenleme kaydedilemedi: "+error.message);return;}
+  toast("Çöp kutusundaki kayıt güncellendi. Geri aldığınızda yeni değerlerle dönecek.");
+  await loadTrash();
+}
+
+function trashStoragePaths(items){
+  const out={receipts:[],deductions:[]};
+  items.forEach(it=>{
+    if(it.table_name==="fuel_records" && it.data && it.data.receipt_path)out.receipts.push(it.data.receipt_path);
+    if(it.table_name==="vehicle_changes"){
+      ((it.children&&it.children.fuel_records)||[]).forEach(r=>{if(r.receipt_path)out.receipts.push(r.receipt_path);});
+    }
+    if(it.table_name==="driver_deductions" && it.data && it.data.document_path)out.deductions.push(it.data.document_path);
+  });
+  return out;
+}
+
+async function purgeTrashItems(items){
+  const paths=trashStoragePaths(items);
+  try{
+    if(paths.receipts.length)await supabaseClient.storage.from("fuel-receipts").remove(paths.receipts);
+    if(paths.deductions.length)await supabaseClient.storage.from("driver-deductions").remove(paths.deductions);
+  }catch(e){console.warn(e);}
+  const ids=items.map(x=>x.id);
+  const {error}=await supabaseClient.from("trash_bin").delete().in("id",ids);
+  return error||null;
+}
+
+async function purgeTrash(id){
+  const it=trashItems.find(x=>x.id===id);
+  if(!it)return;
+  const ok=await askConfirm("Bu kayıt KALICI olarak silinsin mi? Bu işlem geri alınamaz.","Kalıcı sil");
+  if(!ok)return;
+  const err=await purgeTrashItems([it]);
+  if(err){alert("Kalıcı silinemedi: "+err.message);return;}
+  toast("Kayıt kalıcı olarak silindi.");
+  await loadTrash();
+}
+
+async function emptyTrash(){
+  const list=getFilteredTrash();
+  if(!list.length){toast("Çöp kutusu boş.");return;}
+  const ok=await askConfirm(list.length+" kayıt KALICI olarak silinsin mi? Bu işlem geri alınamaz.","Çöpü boşalt");
+  if(!ok)return;
+  const err=await purgeTrashItems(list);
+  if(err){alert("Çöp kutusu boşaltılamadı: "+err.message);return;}
+  toast(list.length+" kayıt kalıcı olarak silindi.");
+  await loadTrash();
+}
+
+async function exportTrashPdf(){
+  const list=getFilteredTrash();
+  if(!list.length){toast("Çöp kutusunda aktarılacak kayıt yok.","error");return;}
+  if(!(await ensureJsPdf()))return;
+
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+  doc.addFileToVFS("Carlito-Regular.ttf",PDF_FONT_REG);
+  doc.addFont("Carlito-Regular.ttf","Carlito","normal");
+  doc.addFileToVFS("Carlito-Bold.ttf",PDF_FONT_BOLD);
+  doc.addFont("Carlito-Bold.ttf","Carlito","bold");
+  doc.setFont("Carlito","normal");
+
+  const pw=doc.internal.pageSize.getWidth();
+  const ph=doc.internal.pageSize.getHeight();
+  const NAVY=[11,26,74];
+  const ORANGE=[244,123,32];
+  const typeVal=(document.getElementById("trashType")||{}).value||"";
+  const typeText=typeVal?(TRASH_TYPES[typeVal]||typeVal):"Tüm türler";
+
+  function drawHeader(){
+    doc.addImage(PDF_LOGO,"PNG",14,9,40,9.5);
+    doc.setFont("Carlito","bold");
+    doc.setFontSize(17);
+    doc.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+    doc.text("Çöp Kutusu Raporu",pw-14,14,{align:"right"});
+    doc.setFont("Carlito","normal");
+    doc.setFontSize(10);
+    doc.setTextColor(90,100,110);
+    doc.text(typeText+"   ·   Kayıt: "+list.length,pw-14,20,{align:"right"});
+    doc.setDrawColor(ORANGE[0],ORANGE[1],ORANGE[2]);
+    doc.setLineWidth(0.8);
+    doc.line(14,24,pw-14,24);
+  }
+
+  const head=["#","Silinme zamanı","Tür","Şoför","Kayıt","Silen"];
+  const body=list.map((it,i)=>[
+    String(i+1),
+    fmtDateTime(it.deleted_at),
+    TRASH_TYPES[it.table_name]||it.table_name,
+    trashDriverName(it.driver_id),
+    it.label||"",
+    trashDriverName(it.deleted_by)
+  ]);
+
+  doc.autoTable({
+    theme:"grid",
+    startY:30,
+    margin:{top:30,left:14,right:14,bottom:16},
+    styles:{font:"Carlito",fontSize:9.5,cellPadding:2.2,lineColor:[208,213,219],lineWidth:0.1,textColor:[30,35,45],valign:"middle"},
+    headStyles:{fillColor:NAVY,textColor:255,fontStyle:"bold"},
+    alternateRowStyles:{fillColor:[246,247,249]},
+    head:[head],
+    body:body,
+    columnStyles:{0:{halign:"center",cellWidth:10},1:{cellWidth:34},2:{cellWidth:28},3:{cellWidth:38},5:{cellWidth:34}},
+    didDrawPage:()=>{drawHeader();}
+  });
+
+  const stamp=new Date().toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  const pages=doc.getNumberOfPages();
+  for(let i=1;i<=pages;i++){
+    doc.setPage(i);
+    doc.setDrawColor(220,224,229);
+    doc.setLineWidth(0.2);
+    doc.line(14,ph-12,pw-14,ph-12);
+    doc.setFont("Carlito","normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(120,128,138);
+    doc.text("Oluşturulma: "+stamp+"  ·  FILORA Filo Yönetim & Takip",14,ph-7.5);
+    doc.text("Sayfa "+i+" / "+pages,pw-14,ph-7.5,{align:"right"});
+  }
+
+  saveBlob(doc.output("blob"),"FILORA_Cop_Kutusu_"+getIstanbulDateString()+".pdf");
+}
+
+/* =========================================================
    YÖNETİCİ MENÜSÜ VE OTOMATİK YENİLEME
 ========================================================= */
 
@@ -8648,6 +9079,7 @@ const ADMIN_VIEWS={
   duyurular:"Duyurular",
   yedek:"Yedek araçlar",
   evraklar:"Evraklar",
+  cop:"Çöp kutusu",
   rapor:"Rapor"
 };
 
@@ -8681,6 +9113,7 @@ function showAdminView(view){
 
   document.getElementById("viewTitle").textContent=ADMIN_VIEWS[view];
   document.getElementById("periodBar").classList.toggle("hidden",!PERIOD_VIEWS.includes(view));
+  if(view==="cop" && typeof loadTrash==="function")loadTrash();
 
   toggleSidebar(false);
   window.scrollTo(0,0);
@@ -9137,20 +9570,19 @@ function toggleAllRecordSelection(checked){
 async function bulkDeleteRecords(){
   const ids=getSelectedRecordIds();
   if(!ids.length)return;
-  const ok=await askConfirm(`${ids.length} yakıt/AdBlue/KM kaydı kalıcı olarak silinsin mi?`,"Toplu sil");
+  const ok=await askConfirm(`${ids.length} yakıt/AdBlue/KM kaydı çöp kutusuna taşınsın mı?`,"Çöpe taşı");
   if(!ok)return;
   const selected=records.filter(r=>ids.includes(r.id));
+  const tids=await trashRows(selected.map(r=>({table:"fuel_records",row:r})));
+  if(!tids)return;
   const {error}=await supabaseClient.from("fuel_records").delete().in("id",ids);
   if(error){
+    if(tids.length)await untrashIds(tids);
     console.error(error);
     toast("Toplu silme başarısız: "+error.message,"error");
     return;
   }
-  const paths=selected.map(r=>r.receipt_path).filter(Boolean);
-  if(paths.length){
-    try{await supabaseClient.storage.from("fuel-receipts").remove(paths);}catch(e){console.warn(e);}
-  }
-  toast(`${ids.length} kayıt silindi.`);
+  toast(`${ids.length} kayıt çöp kutusuna taşındı.`);
   await loadAdminData();
 }
 
@@ -9363,52 +9795,24 @@ async function saveEdit(){
 
 async function deleteRecord(id){
 
-  if(!confirm(
-    "Bu kaydı silmek istediğinize emin misiniz?"
-  )){
+  if(!confirm("Bu kayıt çöp kutusuna taşınsın mı?")){
     return;
   }
 
+  const record=records.find(r=>r.id===id);
+  const tids=record ? await trashRows([{table:"fuel_records",row:record}]) : [];
+  if(!tids)return;
 
-  const record=
-    records.find(
-      r=>r.id===id
-    );
-
-
-  const {
-    error
-  } =
-    await supabaseClient
-      .from("fuel_records")
-      .delete()
-      .eq("id",id);
-
+  const {error}=await supabaseClient.from("fuel_records").delete().eq("id",id);
 
   if(error){
-
+    if(tids.length)await untrashIds(tids);
     console.error(error);
-
-    alert(
-      "Kayıt silinemedi: "+
-      error.message
-    );
-
+    alert("Kayıt silinemedi: "+error.message);
     return;
   }
 
-
-  if(record?.receipt_path){
-
-    await supabaseClient
-      .storage
-      .from("fuel-receipts")
-      .remove([
-        record.receipt_path
-      ]);
-  }
-
-
+  toast("Kayıt çöp kutusuna taşındı.");
   await loadAdminData();
 }
 
@@ -11093,14 +11497,17 @@ async function editDriverVehicleRecord(id){
 
 async function deleteDriverVehicleRecord(id){
   const v=vehicleChanges.find(x=>x.id===id); if(!v||v.driver_id!==currentUser.id)return;
-  if(!await askConfirm("Bu yedek araç kullanım kaydı ve buna bağlı yakıt/KM kaydı silinsin mi?","Sil"))return;
-  const linked=records.filter(r=>r.vehicle_change_id===id);
+  if(!await askConfirm("Bu yedek araç kullanım kaydı ve buna bağlı yakıt/KM kaydı çöp kutusuna taşınsın mı?","Çöpe taşı"))return;
+  let children;
+  try{ children=await fetchAltChildren(id,currentUser.id); }
+  catch(e){console.error(e);alert("Bağlı kayıtlar okunamadı, işlem iptal edildi: "+(e.message||""));return;}
+  const tids=await trashRows([{table:"vehicle_changes",row:v,children}]);
+  if(!tids)return;
   const {error:re}=await supabaseClient.from("fuel_records").delete().eq("vehicle_change_id",id).eq("driver_id",currentUser.id);
-  if(re){alert("Bağlı yakıt/KM kaydı silinemedi: "+re.message);return;}
+  if(re){if(tids.length)await untrashIds(tids);alert("Bağlı yakıt/KM kaydı silinemedi: "+re.message);return;}
   const {error:ve}=await supabaseClient.from("vehicle_changes").delete().eq("id",id).eq("driver_id",currentUser.id);
   if(ve){alert("Yedek araç kaydı silinemedi: "+ve.message);return;}
-  const paths=linked.map(r=>r.receipt_path).filter(Boolean); if(paths.length){try{await supabaseClient.storage.from("fuel-receipts").remove(paths);}catch(e){console.warn(e);}}
-  await loadDriverData(); await loadVehicleChanges(); renderDriverEarnings(); renderDriverVehicleHistory(); toast("Yedek araç kaydı silindi.");
+  await loadDriverData(); await loadVehicleChanges(); renderDriverEarnings(); renderDriverVehicleHistory(); toast("Yedek araç kaydı çöp kutusuna taşındı.");
 }
 
 /* =========================================================
@@ -12585,33 +12992,45 @@ async function editAltSession(id,isAdmin){
   if(isAdmin)await loadAdminData(); else { await loadDriverData(); await loadVehicleChanges(); renderDriverEarnings(); if(typeof renderDriverVehicleHistory==="function")renderDriverVehicleHistory(); }
 }
 
+async function fetchAltChildren(id,driverId){
+  let fq=supabaseClient.from("fuel_records").select("*").eq("vehicle_change_id",id);
+  let tq=supabaseClient.from("trips").select("*").eq("vehicle_change_id",id);
+  if(driverId){fq=fq.eq("driver_id",driverId);tq=tq.eq("driver_id",driverId);}
+  const [f,t]=await Promise.all([fq,tq]);
+  if(f.error||t.error)throw (f.error||t.error);
+  return {fuel_records:f.data||[],trips:t.data||[]};
+}
+
 async function deleteAltSession(id,isAdmin){
   const v=vehicleChanges.find(x=>x.id===id);
   if(!v)return;
   if(!isAdmin && v.driver_id!==currentUser.id)return;
-  const ok=await askConfirm("Bu yedek araç kullanımı ve buna bağlı sefer/yakıt kayıtları silinsin mi?","Sil");
+  const ok=await askConfirm("Bu yedek araç kullanımı ve buna bağlı sefer/yakıt kayıtları çöp kutusuna taşınsın mı?","Çöpe taşı");
   if(!ok)return;
 
-  const linkedRecords=records.filter(r=>r.vehicle_change_id===id);
-  const paths=linkedRecords.map(r=>r.receipt_path).filter(Boolean);
+  let children;
+  try{ children=await fetchAltChildren(id,isAdmin?null:currentUser.id); }
+  catch(e){console.error(e);alert("Bağlı kayıtlar okunamadı, işlem iptal edildi: "+(e.message||""));return;}
+
+  const tids=await trashRows([{table:"vehicle_changes",row:v,children}]);
+  if(!tids)return;
 
   let rq=supabaseClient.from("fuel_records").delete().eq("vehicle_change_id",id);
   if(!isAdmin)rq=rq.eq("driver_id",currentUser.id);
   const {error:re}=await rq;
-  if(re){alert("Bağlı yakıt kayıtları silinemedi: "+re.message);return;}
+  if(re){if(tids.length)await untrashIds(tids);alert("Bağlı yakıt kayıtları silinemedi: "+re.message);return;}
 
   let tq=supabaseClient.from("trips").delete().eq("vehicle_change_id",id);
   if(!isAdmin)tq=tq.eq("driver_id",currentUser.id);
   const {error:te}=await tq;
-  if(te){alert("Bağlı seferler silinemedi: "+te.message);return;}
+  if(te){alert("Bağlı seferler silinemedi: "+te.message+"\nÇöp kutusundaki kayıt silinmedi, lütfen Çöp kutusundan geri alıp tekrar deneyin.");return;}
 
   let vq=supabaseClient.from("vehicle_changes").delete().eq("id",id);
   if(!isAdmin)vq=vq.eq("driver_id",currentUser.id);
   const {error:ve}=await vq;
   if(ve){alert("Yedek araç kaydı silinemedi: "+ve.message);return;}
 
-  if(paths.length){try{await supabaseClient.storage.from("fuel-receipts").remove(paths);}catch(e){console.warn(e);}}
-  toast("Yedek araç kaydı silindi.");
+  toast("Yedek araç kaydı çöp kutusuna taşındı.");
   if(isAdmin)await loadAdminData(); else await loadDriverData();
 }
 
@@ -13618,11 +14037,12 @@ async function saveDeduction(){
 
 async function deleteDeduction(id){
   const row=deductions.find(d=>d.id===id);if(!row)return;
-  const ok=await askConfirm("Bu ceza / kesinti kaydı silinsin mi?","Sil");if(!ok)return;
+  const ok=await askConfirm("Bu ceza / kesinti kaydı çöp kutusuna taşınsın mı?","Çöpe taşı");if(!ok)return;
+  const tids=await trashRows([{table:"driver_deductions",row}]);
+  if(!tids)return;
   const {error}=await supabaseClient.from("driver_deductions").delete().eq("id",id);
-  if(error){alert("Kayıt silinemedi: "+error.message);return;}
-  if(row.document_path){try{await supabaseClient.storage.from("driver-deductions").remove([row.document_path]);}catch(e){} }
-  await loadAdminData();toast("Ceza / kesinti silindi.");
+  if(error){if(tids.length)await untrashIds(tids);alert("Kayıt silinemedi: "+error.message);return;}
+  await loadAdminData();toast("Ceza / kesinti çöp kutusuna taşındı.");
 }
 
 async function viewDeductionDocument(id){
