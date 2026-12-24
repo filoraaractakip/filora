@@ -6908,6 +6908,7 @@ function renderAdminTrips(){
         <td><strong>${tripMoney(t.total)}</strong></td>
         <td>
           <div class="actions">
+            <button onclick="setTripAltVehicle('${t.id}')">Yedek araç</button>
             <button onclick="openTripModal('${t.id}')">Düzenle</button>
             <button class="danger" onclick="deleteTrip('${t.id}')">Sil</button>
           </div>
@@ -6922,6 +6923,71 @@ function renderAdminTrips(){
       ? `<button type="button" class="more-btn" onclick="tripLimit+=20;renderAdminTrips()">Daha fazla göster (${left} sefer daha)</button>`
       : "";
   }
+}
+
+/* Sefer listesindeki bir seferi yedek araca bağla / bağlantıyı kaldır (admin) */
+async function setTripAltVehicle(tripId){
+  const t=trips.find(x=>x.id===tripId);
+  if(!t)return;
+  if(!vehicleChangesOk){alert("Yedek araç özelliği henüz kurulmamış.");return;}
+
+  const p=profiles.find(x=>x.id===t.driver_id)||{};
+  const dayOf=v=>getIstanbulDateString(new Date(v.end_at||v.start_at));
+  const mine=vehicleChanges
+    .filter(v=>v.driver_id===t.driver_id)
+    .sort((a,b)=>String(b.start_at||"").localeCompare(String(a.start_at||"")));
+  const def=t.alt_plate||(mine[0]?mine[0].plate:"");
+
+  const plateIn=prompt(
+    (p.full_name||"Şoför")+" — "+fmtDate(t.trip_date)+" seferi için yedek araç plakası:\n(Yedek araçtan çıkarmak için boş bırakıp Tamam'a basın)",
+    def
+  );
+  if(plateIn===null)return;
+
+  /* Boş bırakıldıysa: yedek araç bağlantısını kaldır */
+  if(!plateIn.trim()){
+    if(!t.vehicle_change_id && !t.alt_plate){return;}
+    const ok=await askConfirm("Bu sefer yedek araçtan çıkarılsın mı?","Çıkar");
+    if(!ok)return;
+    const {error:ue}=await supabaseClient.from("trips").update({alt_plate:null,vehicle_change_id:null}).eq("id",tripId);
+    if(ue){console.error(ue);alert("Güncellenemedi: "+ue.message);return;}
+    toast("Sefer yedek araçtan çıkarıldı.");
+    await loadAdminData(); await refreshTripsForPeriod();
+    return;
+  }
+
+  const plate=formatPlate(plateIn);
+  if(plateKey(plate).length<5){alert("Geçerli bir plaka girin.");return;}
+  if(p.plate && plateKey(plate)===plateKey(p.plate)){
+    alert("Bu, şoförün kendi aracının plakası. Yedek araç plakasını girin.");
+    return;
+  }
+
+  /* Aynı şoför + aynı plaka + aynı gün için kayıtlı yedek araç kullanımı varsa onu kullan */
+  let session=vehicleChanges.find(v=>
+    v.driver_id===t.driver_id && plateKey(v.plate)===plateKey(plate) && dayOf(v)===t.trip_date
+  );
+
+  if(!session){
+    const kmIn=prompt("Bu yedek araçla o gün yapılan KM:\n(Bilmiyorsanız boş bırakın, sonra Yedek araç kullanımı listesinden Düzelt ile girebilirsiniz)","");
+    if(kmIn===null)return;
+    const km=parseDecimalInput(kmIn,0);
+    if(!Number.isFinite(km)||km<0){alert("Geçerli bir KM girin.");return;}
+    const iso=new Date(t.trip_date+"T12:00:00+03:00").toISOString();
+    const {data,error:se}=await supabaseClient
+      .from("vehicle_changes")
+      .insert({driver_id:t.driver_id,plate,start_km:0,end_km:km,start_at:iso,end_at:iso,reason:"Sefer listesinden yedek araç"})
+      .select("id")
+      .single();
+    if(se){console.error(se);alert("Yedek araç kaydı oluşturulamadı: "+se.message);return;}
+    session=data;
+  }
+
+  const {error}=await supabaseClient.from("trips").update({alt_plate:plate,vehicle_change_id:session.id}).eq("id",tripId);
+  if(error){console.error(error);alert("Sefer güncellenemedi: "+error.message);return;}
+
+  toast("Sefer yedek araca bağlandı: "+plate);
+  await loadAdminData(); await refreshTripsForPeriod();
 }
 
 function fillSelect(id,values,current){
