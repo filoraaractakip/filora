@@ -2270,7 +2270,7 @@ body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal input[type="date"]::-web
             </div>
             <div class="stat">
               <div class="stat-label">Ort. tüketim</div>
-              <div class="stat-value"><span id="adminConsumption">—</span><small>lt/100 km</small></div>
+              <div class="stat-value"><span id="adminConsumption">—</span><small>% · full-full</small></div>
             </div>
           </div>
 
@@ -2294,7 +2294,7 @@ body:has(:is(#adminApp,#driverApp):not(.hidden)) .modal input[type="date"]::-web
           <section class="panel" aria-labelledby="adminAnalysisTitle">
             <div class="panel-head">
               <h2 id="adminAnalysisTitle">Tüketim analizi</h2>
-              <span>lt/100 km</span>
+              <span>% · full-full</span>
             </div>
             <div id="adminAnalysis"></div>
           </section>
@@ -5683,12 +5683,27 @@ function monthEndOrLast(driverId,filtered){
   return Number(filtered[filtered.length-1].km || 0);
 }
 
+/* Sefer raporundaki ile aynı hesap: kapanan full-full dönemleri (dönem sonu seçili aralıkta olanlar) */
+function getFullConsumption(driverId,start,end){
+  const ps=getFuelPeriods(driverId).filter(x=>dateInRange(x.endDate,start,end));
+  let fuel=0,distance=0,count=0;
+  ps.forEach(x=>{
+    if(x.distance>0){fuel+=x.fuel;distance+=x.distance;count++;}
+  });
+  return {
+    fuel,
+    distance,
+    count,
+    consumption:(fuel>0 && distance>0) ? fuel/distance*100 : null
+  };
+}
+
 function renderAdminAnalysis(){
 
   const box=document.getElementById("adminAnalysis");
   if(!box)return;
 
-  const rows=activeDrivers().map(p=>({p,s:getStatsForDriver(p.id)}));
+  const rows=activeDrivers().map(p=>({p,s:getFullConsumption(p.id,adminStartDate,adminEndDate)}));
 
   const ok=rows
     .filter(r=>r.s.consumption!==null)
@@ -5698,7 +5713,7 @@ function renderAdminAnalysis(){
 
   if(!ok.length){
     box.innerHTML=
-      `<div class="empty">Bu dönemde tüketimi hesaplamak için yeterli mazot ve km kaydı yok.</div>`;
+      `<div class="empty">Bu dönemde kapanan full-full yakıt dönemi yok. Tüketim, şoför bir sonraki "Depo full yaptım" kaydını girince hesaplanır.</div>`;
     return;
   }
 
@@ -5724,26 +5739,26 @@ function renderAdminAnalysis(){
       <div class="rank-row">
         <div class="rank-top">
           <span class="rank-name">${escapeHtml(r.p.full_name||"")}<small>${escapeHtml(r.p.plate||"")}</small></span>
-          <span class="rank-val">${formatNumber(c,1)}${badge}</span>
+          <span class="rank-val">%${formatNumber(c,2)}${badge}</span>
         </div>
         <div class="rank-track">
           <div class="rank-fill ${cls}" style="width:${c/max*100}%"></div>
           <div class="rank-avg" style="left:${avg/max*100}%"></div>
         </div>
-        <div class="rank-meta">${formatNumber(r.s.fuel)} lt mazot · ${formatNumber(r.s.distance,0)} km</div>
+        <div class="rank-meta">${formatNumber(r.s.fuel)} lt mazot · ${formatNumber(r.s.distance,0)} km · ${r.s.count} full dönemi</div>
       </div>
     `;
   }).join("");
 
   const missing=none.length
-    ? `<p class="rank-note">Hesaplanamadı: ${none.map(r=>escapeHtml(r.p.full_name||"")).join(", ")} (dönemde yeterli kayıt yok)</p>`
+    ? `<p class="rank-note">Hesaplanamadı: ${none.map(r=>escapeHtml(r.p.full_name||"")).join(", ")} (bu dönemde kapanan full-full dönemi yok)</p>`
     : "";
 
   box.innerHTML=`
-    <p class="rank-summary">Filo ortalaması <b>${formatNumber(avg,1)}</b> lt/100 km</p>
+    <p class="rank-summary">Filo ortalaması <b>%${formatNumber(avg,2)}</b></p>
     ${list}
     ${missing}
-    <p class="rank-note">Hesap: toplam mazot ÷ yapılan km × 100. Beyaz çizgi filo ortalamasını gösterir; en verimli şoför üstte.</p>
+    <p class="rank-note">Hesap: full'den full'e alınan mazot ÷ yapılan km × 100 (sefer raporundaki tüketimle aynı). Beyaz çizgi filo ortalamasını gösterir; en verimli şoför üstte.</p>
   `;
 }
 
@@ -5815,12 +5830,20 @@ function renderAdminStats(){
     count;
 
 
+  let fleetFuel=0,fleetDist=0;
+  activeDrivers().forEach(p=>{
+    const fc=getFullConsumption(p.id,adminStartDate,adminEndDate);
+    fleetFuel+=fc.fuel;
+    fleetDist+=fc.distance;
+  });
+  const fullCons=(fleetFuel>0 && fleetDist>0) ? fleetFuel/fleetDist*100 : null;
+
   document.getElementById(
     "adminConsumption"
   ).textContent=
-    consumption===null
+    fullCons===null
     ? "—"
-    : formatNumber(consumption);
+    : formatNumber(fullCons,2);
 
 
   renderOverviewDonut(fuel,adblue);
