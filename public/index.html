@@ -5257,6 +5257,7 @@ function openDriverChatPanel(persist){
   const btn=document.getElementById("driverChatToggle");
   if(btn){btn.setAttribute("aria-expanded","true");btn.textContent="Mesajları gizle";}
   if(persist){try{localStorage.setItem(driverChatFlagKey(),String(Date.now()));}catch(e){}}
+  setTimeout(refreshDriverChat,0);
 }
 function toggleDriverPrivateChat(){
   const el=document.getElementById("driverVehicleChat");
@@ -5281,23 +5282,43 @@ async function sendDriverVehicleChatMessage(event){
   }catch(e){toast("Mesaj gönderilemedi. Mesajlaşma için Supabase SQL kurulumu gerekiyor.","error");console.warn(e);}
   finally{if(btn)btn.disabled=false;}
 }
+function setDriverChatBadge(n){
+  [document.querySelector("#driverBnav button:nth-child(3)"),document.getElementById("driverChatToggle")].forEach(host=>{
+    if(!host)return;
+    let badge=host.querySelector(".drv-msg-badge");
+    if(!badge){badge=document.createElement("b");badge.className="drv-msg-badge";host.appendChild(badge);}
+    badge.textContent=n>99?"99+":String(n);
+    badge.hidden=!n;
+  });
+}
+function driverChatVisible(){
+  const el=document.getElementById("driverVehicleChat");
+  return !!el && el.offsetParent!==null && !document.hidden;
+}
+/* Mesajları yükler: sohbet ekrandaysa okundu işaretler, değilse bildirim sayısını gösterir */
+async function refreshDriverChat(){
+  if(!currentUser||currentProfile?.role!=="driver")return;
+  const me=currentUser.id;
+  const rows=await loadFiloChat(me,"driverVehicleChatLog",me);
+  const unread=rows.filter(m=>m.sender_id!==me&&!m.read_at).length;
+  if(unread&&driverChatVisible()){setDriverChatBadge(0);await markFiloChatRead(me,false);}
+  else setDriverChatBadge(unread);
+}
 async function setupDriverVehicleChat(){
   if(!currentUser||!currentProfile||currentProfile.role!=="driver")return;
   const me=currentUser.id;
-  if(driverChatShouldBeOpen())openDriverChatPanel(false);
-  const rows=await loadFiloChat(me,"driverVehicleChatLog",me);
-  if(rows.some(m=>m.sender_id!==me&&!m.read_at)){openDriverChatPanel(true);markFiloChatRead(me,false);}
+  await refreshDriverChat();
   if(driverChatChannel){try{supabaseClient.removeChannel(driverChatChannel);}catch(e){}}
-  driverChatChannel=supabaseClient.channel("filora-driver-chat-"+me).on("postgres_changes",{event:"DELETE",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},()=>loadFiloChat(me,"driverVehicleChatLog",me)).on("postgres_changes",{event:"INSERT",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},p=>{
+  driverChatChannel=supabaseClient.channel("filora-driver-chat-"+me).on("postgres_changes",{event:"DELETE",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},()=>refreshDriverChat()).on("postgres_changes",{event:"INSERT",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},p=>{
     const m=p.new||{};
     if(m.sender_id&&m.sender_id!==me){
-      openDriverChatPanel(true);
       toast("💬 Yönetimden yeni mesaj: "+String(m.message||"").slice(0,60));
       try{navigator.vibrate&&navigator.vibrate(150);}catch(e){}
-      markFiloChatRead(me,false);
     }
-    loadFiloChat(me,"driverVehicleChatLog",me);
+    refreshDriverChat();
   }).subscribe();
+  clearInterval(driverChatRefreshTimer);
+  driverChatRefreshTimer=setInterval(()=>{if(!document.hidden)refreshDriverChat();},20000);
 }
 
 /* ---------- ADMİN ---------- */
@@ -11790,6 +11811,8 @@ function showFiloraAnnouncementNotice(items,onOpen){
   if(!items||!items.length)return;
   const app=document.getElementById("driverApp");
   if(!app||app.classList.contains("hidden"))return;
+  const unseen=annUnseen();
+  if(unseen.length)items=unseen;
   const a=items[0];
   let n=document.getElementById("filoraDriverAnnouncementNotice");
   if(!n){
@@ -11808,14 +11831,14 @@ function showFiloraAnnouncementNotice(items,onOpen){
     const note=document.createElement("div");note.id="filoraNoticeNote";note.className="filora-ann-note";
     const message=document.createElement("div");message.setAttribute("role","status");message.setAttribute("aria-live","polite");
     message.append(title,body,note);
-    const open=document.createElement("button");open.id="filoraNoticeOpen";open.type="button";open.className="btn-orange filora-ann-open";open.textContent="Duyuruları aç";
+    const open=document.createElement("button");open.id="filoraNoticeOpen";open.type="button";open.className="btn-orange filora-ann-open";open.textContent="✓ Okudum";
     n.append(head,message,open);app.append(n);
   }
   document.getElementById("filoraNoticeLabel").textContent=items.length>1?items.length+" yeni duyuru":"Yeni yönetim duyurusu";
   document.getElementById("filoraNoticeTitle").textContent=a.title||"Yönetim duyurusu";
-  document.getElementById("filoraNoticeBody").textContent=String(a.body||"");
-  document.getElementById("filoraNoticeNote").textContent=items.length>1?"Diğer yeni mesajlar Duyurular bölümünde.":"Duyuru, Duyurular bölümüne de kaydedildi.";
-  document.getElementById("filoraNoticeOpen").onclick=()=>{hideFiloraAnnouncementNotice();if(typeof onOpen==="function")onOpen();};
+  document.getElementById("filoraNoticeBody").textContent=items.map((x,i)=>(i&&x.title?x.title+"\n":"")+String(x.body||"")).join("\n\n");
+  document.getElementById("filoraNoticeNote").textContent="Okudum dediğinizde bu duyuru tekrar karşınıza çıkmaz.";
+  document.getElementById("filoraNoticeOpen").onclick=()=>{markAnnSeen();hideFiloraAnnouncementNotice();renderDriverAnnouncements();updateDriverBadges();};
   n.hidden=false;
 }
 
@@ -14386,6 +14409,11 @@ apply(get()==="light"?"light":"dark");
 </script>
 
 <style id="mms-exact">
+#filoraNoticeOpen{background:#16a34a!important;color:#fff!important;box-shadow:none!important;animation:none!important}
+#filoraNoticeBody{white-space:pre-wrap;max-height:40vh;overflow:auto}
+.drv-msg-badge{position:absolute;top:4px;right:14px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;line-height:20px;font-weight:800;text-align:center;pointer-events:none}
+.drv-msg-badge[hidden]{display:none}
+#driverBnav button:nth-child(3),#driverChatToggle{position:relative}
 #driverHomeView section[aria-label="Yönetim ile mesajlaşma"]{margin-top:12px}
 #mmsD{color:#fff;margin-top:12px}
 .mc{background:linear-gradient(160deg,#0a2246,#061330);border:1px solid #1d78c9;border-radius:14px;padding:14px;overflow-x:auto}
