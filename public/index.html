@@ -3574,9 +3574,12 @@ function showDriverPanel(){
     .getElementById("driverApp")
     .classList.remove("hidden");
 
-  document
-    .getElementById("loginScreen")
-    .classList.add("hidden");
+  const loginScreen = document.getElementById("loginScreen");
+  if (loginScreen) {
+    loginScreen.classList.add("hidden");
+    loginScreen.style.display = "none";
+  }
+  showStatus("loginStatus", "", "");
 
   document
     .getElementById("adminApp")
@@ -4891,9 +4894,12 @@ async function saveRecord(){
 
 function showAdminPanel(){
 
-  document
-    .getElementById("loginScreen")
-    .classList.add("hidden");
+  const loginScreen = document.getElementById("loginScreen");
+  if (loginScreen) {
+    loginScreen.classList.add("hidden");
+    loginScreen.style.display = "none";
+  }
+  showStatus("loginStatus", "", "");
 
   document
     .getElementById("driverApp")
@@ -10177,9 +10183,11 @@ async function logout(){
     .classList.add("hidden");
 
 
-  document
-    .getElementById("loginScreen")
-    .classList.remove("hidden");
+  const loginScreen = document.getElementById("loginScreen");
+  if (loginScreen) {
+    loginScreen.style.display = "";
+    loginScreen.classList.remove("hidden");
+  }
 
 
   document.getElementById(
