@@ -1632,13 +1632,7 @@ html:not([data-theme=light]) #driverBnav{background:#051530;border-top:1px solid
           Evraklarım
         </button>
       </div>
-    </div>
-
-    <div id="driverFuelView" hidden>
-    <div class="alt-banner hidden" id="altBannerFuel"></div>
-
-
-
+    
     <!-- YÖNETİM İLE ÖZEL MESAJLAŞMA -->
     <section class="panel" aria-label="Yönetim ile mesajlaşma">
       <button type="button" class="btn-secondary" id="driverChatToggle" aria-expanded="false" aria-controls="driverVehicleChat" onclick="toggleDriverPrivateChat()" style="width:100%;min-height:44px">
@@ -1653,6 +1647,14 @@ html:not([data-theme=light]) #driverBnav{background:#051530;border-top:1px solid
         </form>
       </div>
     </section>
+    </div>
+
+    <div id="driverFuelView" hidden>
+    <div class="alt-banner hidden" id="altBannerFuel"></div>
+
+
+
+    
 
     <!-- KAYIT EKLE -->
     <section class="panel" aria-labelledby="addRecordTitle">
@@ -14384,6 +14386,7 @@ apply(get()==="light"?"light":"dark");
 </script>
 
 <style id="mms-exact">
+#driverHomeView section[aria-label="Yönetim ile mesajlaşma"]{margin-top:12px}
 #mmsD{color:#fff;margin-top:12px}
 .mc{background:linear-gradient(160deg,#0a2246,#061330);border:1px solid #1d78c9;border-radius:14px;padding:14px;overflow-x:auto}
 #driverHomeView #driverDash,#driverHomeView .tiles>.tile:nth-child(n+5){display:none!important}
@@ -14402,7 +14405,7 @@ function driver(){var v=document.getElementById('driverHomeView'),t=v&&v.querySe
  put('mmsD',v,t.nextSibling,'<button class="an" onclick="showDriverTab(\'ann\')">📢 <b>Duyurular</b> ›</button><div class="mc"><div>🚚<b>'+T.length+'</b>Toplam Sefer</div><div>⛽<b>'+nf(sum(R,function(r){return r.fuel_liters}))+' L</b>Toplam Yakıt</div><div>🪙<b>₺ '+nf(sum(T,tv))+'</b>Toplam Kazanç</div></div>');
 }
 var nav=document.getElementById('driverBnav'),f=nav&&nav.querySelector('.fab');
-if(f){f.className='';f.removeAttribute('data-b');f.innerHTML='<span style="font-size:20px">✉️</span><span>Mesajlar</span>';f.onclick=function(){showDriverTab('fuel');toggleDriverPrivateChat()}}
+if(f){f.className='';f.removeAttribute('data-b');f.innerHTML='<span style="font-size:20px">✉️</span><span>Mesajlar</span>';f.onclick=function(){showDriverTab('home');openDriverChatPanel(false);document.getElementById('driverVehicleChat').scrollIntoView({behavior:'smooth',block:'center'})}}
 function run(){try{driver()}catch(e){console.error(e)}}
 run();setInterval(run,2000);
 })();
