@@ -770,8 +770,6 @@ label[for="docEnhance"]{display:flex;align-items:center;justify-content:space-be
 .fuel-grand-total strong{font-size:18px;color:var(--orange-hi);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:600px){.fuel-total-columns{grid-template-columns:1fr}.fuel-total-box{padding:12px}.fuel-grand-total span{font-size:16px}.fuel-grand-total strong{font-size:17px}}
 
-#driverApp .bnav .fab{position:relative}
-#driverApp .bnav .fab .nav-badge{position:absolute;top:2px;right:calc(50% - 23px);margin:0;min-width:18px;height:18px;padding:0 5px;background:#ef4444;color:#fff;border:2px solid var(--panel);font-size:11px;z-index:2}
 </style>
 <style>
 /* Araç durumu / yönetici bildirimleri — mevcut tasarıma ek, mevcut veriye dokunmaz */
@@ -1330,6 +1328,48 @@ body{overflow-x:hidden}
 }
 @media(prefers-reduced-motion:reduce){.login-bgblur,.login-hero,.login-hero::after,.hl{animation:none!important}}
 </style>
+
+<style id="filora-driver-header-and-tile-colors">
+/* Şoför paneli: sabit üst başlık kaydırılan içeriği örtmesin. */
+#driverApp .content-bar{
+  background:#0b0e10 !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  border-bottom:1px solid #303a43 !important;
+  box-shadow:0 8px 18px rgba(0,0,0,.32);
+  isolation:isolate;
+}
+#driverApp .content-bar::after{z-index:0;pointer-events:none}
+#driverApp .content-bar>*{position:relative;z-index:1}
+
+/* Ana sayfa kısayolları: sarı yerine birbirinden ayrılan yumuşak renkler. */
+#driverApp #driverHomeView .tiles>.tile{
+  border:1px solid var(--tile-border, var(--line));
+  background:var(--tile-bg, var(--panel));
+  color:var(--text);
+  box-shadow:none;
+}
+#driverApp #driverHomeView .tiles>.tile:nth-child(1){--tile-bg:rgba(34,197,94,.13);--tile-border:rgba(74,222,128,.32);--tile-icon:#4ade80}
+#driverApp #driverHomeView .tiles>.tile:nth-child(2){--tile-bg:rgba(59,130,246,.13);--tile-border:rgba(96,165,250,.32);--tile-icon:#60a5fa}
+#driverApp #driverHomeView .tiles>.tile:nth-child(3){--tile-bg:rgba(168,85,247,.13);--tile-border:rgba(192,132,252,.32);--tile-icon:#c084fc}
+#driverApp #driverHomeView .tiles>.tile:nth-child(4){--tile-bg:rgba(239,68,68,.13);--tile-border:rgba(248,113,113,.32);--tile-icon:#f87171}
+#driverApp #driverHomeView .tiles>.tile:nth-child(5){--tile-bg:rgba(20,184,166,.13);--tile-border:rgba(45,212,191,.32);--tile-icon:#2dd4bf}
+#driverApp #driverHomeView .tiles>.tile:nth-child(6){--tile-bg:rgba(245,158,11,.13);--tile-border:rgba(251,191,36,.32);--tile-icon:#fbbf24}
+#driverApp #driverHomeView .tiles>.tile:nth-child(7){--tile-bg:rgba(99,102,241,.13);--tile-border:rgba(129,140,248,.32);--tile-icon:#818cf8}
+#driverApp #driverHomeView .tiles>.tile:nth-child(8){--tile-bg:rgba(148,163,184,.12);--tile-border:rgba(148,163,184,.28);--tile-icon:#cbd5e1}
+#driverApp #driverHomeView .tiles>.tile .ic{color:var(--tile-icon)!important}
+#driverApp #driverHomeView .tiles>.tile:hover,
+#driverApp #driverHomeView .tiles>.tile:focus-visible{
+  background:var(--tile-bg)!important;
+  border-color:var(--tile-icon)!important;
+  color:var(--text)!important;
+  box-shadow:0 8px 20px rgba(0,0,0,.2)!important;
+  filter:brightness(1.12);
+}
+#driverApp #driverHomeView .tiles>.tile:hover .ic,
+#driverApp #driverHomeView .tiles>.tile:focus-visible .ic{color:var(--tile-icon)!important}
+</style>
+
 </head>
 
 <body>
@@ -1476,9 +1516,9 @@ body{overflow-x:hidden}
         <nav class="bnav" id="driverBnav" aria-label="Hızlı gezinme">
       <button type="button" data-b="home" onclick="showDriverTab('home')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Ana Sayfa</button>
       <button type="button" data-b="trip" onclick="showDriverTab('trip')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>Sefer</button>
-      <button type="button" class="fab" data-b="messages" onclick="showDriverTab('messages')" aria-label="Mesajlar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span class="nav-badge hidden" id="driverChatUnreadBadge"></span></button>
+      <button type="button" class="fab" data-b="fuel" onclick="showDriverTab('fuel')" aria-label="Yakıt kayıtları"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M5 10h10M15 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg></button>
       <button type="button" data-b="ann" onclick="showDriverTab('ann')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Duyuru<span class="nav-badge hidden" id="bnavAnnBadge"></span></button>
-      <button type="button" data-b="vehicle" onclick="showDriverTab('vehicle')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l-1.5-6h-11z"/><path d="M7 11l1.5-4h7L17 11M7 17v2M17 17v2"/><circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/></svg>Yedek Araç</button>
+      <button type="button" data-b="menu" onclick="toggleDriverSidebar()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button>
     </nav>
     <div class="side-scrim" id="driverScrim" onclick="toggleDriverSidebar(false)"></div>
 
@@ -1541,25 +1581,25 @@ body{overflow-x:hidden}
       </div>
     </div>
 
-    <div id="driverMessagesView" hidden>
-      <section class="panel" aria-label="Yönetim ile mesajlaşma">
-        <div class="panel-head"><h2>💬 Yönetim ile mesajlaşma</h2></div>
-        <div class="filo-chat open" id="driverVehicleChat" aria-live="polite">
-          <div class="filo-chat-log" id="driverVehicleChatLog"><div class="filo-chat-empty">Yönetim size iş için buradan yazabilir.</div></div>
-          <form class="filo-chat-compose" onsubmit="sendDriverVehicleChatMessage(event)">
-            <input id="driverVehicleChatInput" maxlength="1500" placeholder="Mesajınızı yazın…" autocomplete="off" aria-label="Yönetim mesajı" />
-            <button class="filo-chat-send" type="submit">Gönder</button>
-          </form>
-        </div>
-      </section>
-    </div>
-
     <div id="driverFuelView" hidden>
     <div class="alt-banner hidden" id="altBannerFuel"></div>
 
 
 
-
+    <!-- YÖNETİM İLE ÖZEL MESAJLAŞMA -->
+    <section class="panel" aria-label="Yönetim ile mesajlaşma">
+      <button type="button" class="btn-secondary" id="driverChatToggle" aria-expanded="false" aria-controls="driverVehicleChat" onclick="toggleDriverPrivateChat()" style="width:100%;min-height:44px">
+        Yönetimle mesajlaş
+      </button>
+      <div class="filo-chat" id="driverVehicleChat" aria-live="polite">
+        <div class="filo-chat-title">💬 Yönetim ile mesajlaşma</div>
+        <div class="filo-chat-log" id="driverVehicleChatLog"><div class="filo-chat-empty">Yönetim size iş için buradan yazabilir.</div></div>
+        <form class="filo-chat-compose" onsubmit="sendDriverVehicleChatMessage(event)">
+          <input id="driverVehicleChatInput" maxlength="1500" placeholder="Mesajınızı yazın…" autocomplete="off" aria-label="Yönetim mesajı" />
+          <button class="filo-chat-send" type="submit">Gönder</button>
+        </form>
+      </div>
+    </section>
 
     <!-- KAYIT EKLE -->
     <section class="panel" aria-labelledby="addRecordTitle">
@@ -5189,28 +5229,20 @@ async function sendDriverVehicleChatMessage(event){
 async function setupDriverVehicleChat(){
   if(!currentUser||!currentProfile||currentProfile.role!=="driver")return;
   const me=currentUser.id;
+  if(driverChatShouldBeOpen())openDriverChatPanel(false);
   const rows=await loadFiloChat(me,"driverVehicleChatLog",me);
-  setDriverChatUnread(rows.filter(m=>m.sender_id!==me&&!m.read_at).length);
+  if(rows.some(m=>m.sender_id!==me&&!m.read_at)){openDriverChatPanel(true);markFiloChatRead(me,false);}
   if(driverChatChannel){try{supabaseClient.removeChannel(driverChatChannel);}catch(e){}}
-  driverChatChannel=supabaseClient.channel("filora-driver-chat-"+me)
-    .on("postgres_changes",{event:"DELETE",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},async()=>{
-      const latest=await loadFiloChat(me,"driverVehicleChatLog",me);
-      setDriverChatUnread(latest.filter(m=>m.sender_id!==me&&!m.read_at).length);
-    })
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},async p=>{
-      const m=p.new||{};
-      const latest=await loadFiloChat(me,"driverVehicleChatLog",me);
-      const unread=latest.filter(x=>x.sender_id!==me&&!x.read_at).length;
-      setDriverChatUnread(unread);
-      if(m.sender_id&&m.sender_id!==me){
-        toast("💬 Yönetimden yeni mesajınız var.");
-        try{navigator.vibrate&&navigator.vibrate(150);}catch(e){}
-        if(driverView==="messages"){
-          await markFiloChatRead(me,false);
-          setDriverChatUnread(0);
-        }
-      }
-    }).subscribe();
+  driverChatChannel=supabaseClient.channel("filora-driver-chat-"+me).on("postgres_changes",{event:"DELETE",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},()=>loadFiloChat(me,"driverVehicleChatLog",me)).on("postgres_changes",{event:"INSERT",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},p=>{
+    const m=p.new||{};
+    if(m.sender_id&&m.sender_id!==me){
+      openDriverChatPanel(true);
+      toast("💬 Yönetimden yeni mesaj: "+String(m.message||"").slice(0,60));
+      try{navigator.vibrate&&navigator.vibrate(150);}catch(e){}
+      markFiloChatRead(me,false);
+    }
+    loadFiloChat(me,"driverVehicleChatLog",me);
+  }).subscribe();
 }
 
 /* ---------- ADMİN ---------- */
@@ -11020,7 +11052,6 @@ function renderOptions(){
 
 const DRIVER_VIEWS={
   home:"Ana Sayfa",
-  messages:"Mesajlar",
   fuel:"Yakıt kayıtları",
   trip:"Sefer tablosu",
   earnings:"Kazançlar",
@@ -11057,7 +11088,7 @@ function showDriverTab(tab){
   if(!DRIVER_VIEWS[tab])tab="fuel";
   driverView=tab;
 
-  const ids={home:"driverHomeView",messages:"driverMessagesView",fuel:"driverFuelView",trip:"driverTripView",earnings:"driverEarningsView",deductions:"driverDeductionsView",leave:"driverLeaveView",vehicle:"driverVehicleView",ann:"driverAnnView",docs:"driverDocsView"};
+  const ids={home:"driverHomeView",fuel:"driverFuelView",trip:"driverTripView",earnings:"driverEarningsView",deductions:"driverDeductionsView",leave:"driverLeaveView",vehicle:"driverVehicleView",ann:"driverAnnView",docs:"driverDocsView"};
 
   Object.keys(ids).forEach(k=>{
     const el=document.getElementById(ids[k]);
@@ -11116,15 +11147,6 @@ function showDriverTab(tab){
 
   if(tab==="ann"){
     refreshDriverAnnouncements();
-  }
-
-  if(tab==="messages"){
-    openDriverChatPanel(false);
-    loadFiloChat(currentUser?.id,"driverVehicleChatLog",currentUser?.id).then(async rows=>{
-      const unread=(rows||[]).filter(m=>m.sender_id!==currentUser?.id&&!m.read_at).length;
-      if(unread){await markFiloChatRead(currentUser.id,false);}
-      setDriverChatUnread(0);
-    });
   }
 
   if(tab==="docs"){
@@ -11680,12 +11702,6 @@ function renderDriverAnnouncements(){
       <div class="ann-body">${escapeHtml(a.body)}</div>
       <div class="ann-date">${fmtDateTime(a.created_at)}</div>
     </div>`).join("");
-}
-
-function setDriverChatUnread(count){
-  const badge=document.getElementById("driverChatUnreadBadge");
-  const n=Math.max(0,Number(count)||0);
-  if(badge){badge.textContent=n>99?"99+":String(n);badge.classList.toggle("hidden",n===0||driverView==="messages");}
 }
 
 function updateDriverBadges(){
