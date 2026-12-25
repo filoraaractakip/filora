@@ -770,16 +770,9 @@ label[for="docEnhance"]{display:flex;align-items:center;justify-content:space-be
 .fuel-grand-total strong{font-size:18px;color:var(--orange-hi);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:600px){.fuel-total-columns{grid-template-columns:1fr}.fuel-total-box{padding:12px}.fuel-grand-total span{font-size:16px}.fuel-grand-total strong{font-size:17px}}
 
-</sty
-/* FILORA Web Push opt-in card */
-.filora-push-card{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0 18px;padding:16px;border:1px solid rgba(255,190,70,.28);background:linear-gradient(135deg,rgba(255,178,45,.10),rgba(255,255,255,.025));}
-.filora-push-card[hidden]{display:none!important}
-.filora-push-card-copy{min-width:0;flex:1}
-.filora-push-card-copy strong{display:block;font-size:15px}
-.filora-push-card-copy p{margin:5px 0 0;color:var(--muted,#aab2c2);font-size:13px;line-height:1.45}
-#filoraPushEnableButton{white-space:nowrap;min-height:42px;padding:10px 14px}
-@media(max-width:520px){.filora-push-card{align-items:stretch;flex-direction:column}.filora-push-card #filoraPushEnableButton{width:100%}}
-le>
+#driverApp .bnav .fab{position:relative}
+#driverApp .bnav .fab .nav-badge{position:absolute;top:2px;right:calc(50% - 23px);margin:0;min-width:18px;height:18px;padding:0 5px;background:#ef4444;color:#fff;border:2px solid var(--panel);font-size:11px;z-index:2}
+</style>
 <style>
 /* Araç durumu / yönetici bildirimleri — mevcut tasarıma ek, mevcut veriye dokunmaz */
 .vehicle-status-card{margin-bottom:16px;border:1px solid #dbe4ee;border-radius:16px;background:#fff;padding:16px;box-shadow:0 4px 14px rgba(15,23,42,.04);transition:border-color .2s ease,background .2s ease,box-shadow .2s ease}.vehicle-status-card.available{border-color:#bbf7d0;background:#f0fdf4;box-shadow:0 5px 16px rgba(22,163,74,.08)}
@@ -1483,9 +1476,9 @@ body{overflow-x:hidden}
         <nav class="bnav" id="driverBnav" aria-label="Hızlı gezinme">
       <button type="button" data-b="home" onclick="showDriverTab('home')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Ana Sayfa</button>
       <button type="button" data-b="trip" onclick="showDriverTab('trip')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>Sefer</button>
-      <button type="button" class="fab" data-b="fuel" onclick="showDriverTab('fuel')" aria-label="Yakıt kayıtları"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M5 10h10M15 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg></button>
+      <button type="button" class="fab" data-b="messages" onclick="showDriverTab('messages')" aria-label="Mesajlar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span class="nav-badge hidden" id="driverChatUnreadBadge"></span></button>
       <button type="button" data-b="ann" onclick="showDriverTab('ann')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Duyuru<span class="nav-badge hidden" id="bnavAnnBadge"></span></button>
-      <button type="button" data-b="menu" onclick="toggleDriverSidebar()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button>
+      <button type="button" data-b="vehicle" onclick="showDriverTab('vehicle')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l-1.5-6h-11z"/><path d="M7 11l1.5-4h7L17 11M7 17v2M17 17v2"/><circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/></svg>Yedek Araç</button>
     </nav>
     <div class="side-scrim" id="driverScrim" onclick="toggleDriverSidebar(false)"></div>
 
@@ -1509,14 +1502,6 @@ body{overflow-x:hidden}
       </div>
 
       <div id="driverDash"></div>
-
-      <section class="panel filora-push-card" id="filoraPushCard" aria-label="Telefon bildirim ayarları">
-        <div class="filora-push-card-copy">
-          <strong>Telefon bildirimleri</strong>
-          <p id="filoraPushStatus">Yönetimden mesaj ve yeni duyuruları uygulama kapalıyken de almak için bildirimleri etkinleştirin.</p>
-        </div>
-        <button type="button" class="btn-orange" id="filoraPushEnableButton" onclick="enableFiloraPush()">🔔 Bildirimleri aç</button>
-      </section>
 
       <div class="tiles">
         <button type="button" class="tile primary" onclick="showDriverTab('fuel')">
@@ -1556,25 +1541,25 @@ body{overflow-x:hidden}
       </div>
     </div>
 
+    <div id="driverMessagesView" hidden>
+      <section class="panel" aria-label="Yönetim ile mesajlaşma">
+        <div class="panel-head"><h2>💬 Yönetim ile mesajlaşma</h2></div>
+        <div class="filo-chat open" id="driverVehicleChat" aria-live="polite">
+          <div class="filo-chat-log" id="driverVehicleChatLog"><div class="filo-chat-empty">Yönetim size iş için buradan yazabilir.</div></div>
+          <form class="filo-chat-compose" onsubmit="sendDriverVehicleChatMessage(event)">
+            <input id="driverVehicleChatInput" maxlength="1500" placeholder="Mesajınızı yazın…" autocomplete="off" aria-label="Yönetim mesajı" />
+            <button class="filo-chat-send" type="submit">Gönder</button>
+          </form>
+        </div>
+      </section>
+    </div>
+
     <div id="driverFuelView" hidden>
     <div class="alt-banner hidden" id="altBannerFuel"></div>
 
 
 
-    <!-- YÖNETİM İLE ÖZEL MESAJLAŞMA -->
-    <section class="panel" aria-label="Yönetim ile mesajlaşma">
-      <button type="button" class="btn-secondary" id="driverChatToggle" aria-expanded="false" aria-controls="driverVehicleChat" onclick="toggleDriverPrivateChat()" style="width:100%;min-height:44px">
-        Yönetimle mesajlaş
-      </button>
-      <div class="filo-chat" id="driverVehicleChat" aria-live="polite">
-        <div class="filo-chat-title">💬 Yönetim ile mesajlaşma</div>
-        <div class="filo-chat-log" id="driverVehicleChatLog"><div class="filo-chat-empty">Yönetim size iş için buradan yazabilir.</div></div>
-        <form class="filo-chat-compose" onsubmit="sendDriverVehicleChatMessage(event)">
-          <input id="driverVehicleChatInput" maxlength="1500" placeholder="Mesajınızı yazın…" autocomplete="off" aria-label="Yönetim mesajı" />
-          <button class="filo-chat-send" type="submit">Gönder</button>
-        </form>
-      </div>
-    </section>
+
 
     <!-- KAYIT EKLE -->
     <section class="panel" aria-labelledby="addRecordTitle">
@@ -2914,9 +2899,6 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
   "sb_publishable_tI6FYEvHjFb0JlZ8XX3u5A_b_SNeoT-";
 
-// FILORA Web Push: public VAPID key (private key is stored only in Supabase Secrets).
-const FILORA_PUSH_VAPID_PUBLIC_KEY = "BL0LOgXl2i7xjxQ7BO3yzNbQ5atWVBeyPcaZL4RG1NobtDEWB9pGDUSxoEMRvpj32jNazwsQOtLsMIFIovmVyxs";
-
 const supabaseClient =
   window.supabase.createClient(
     SUPABASE_URL,
@@ -3641,8 +3623,6 @@ function showDriverPanel(){
   initializeTripDate();
   showDriverTab("home");
   setupDriverVehicleChat();
-  refreshFiloraPushUI();
-  setTimeout(handleFiloraPushDeepLink,650);
 
   loadDriverData();
   startDriverAutoRefresh();
@@ -4951,7 +4931,6 @@ function showAdminPanel(){
   restoreAdminView();
 
   loadAdminData().then(()=>{ setupAdminVehicleNotifications(); setupAdminChatRealtime(); autoArmAdminNotifications(); });
-  setTimeout(handleFiloraPushDeepLink,1100);
 
   startAdminAutoRefresh();
 }
@@ -5204,27 +5183,34 @@ async function sendDriverVehicleChatMessage(event){
   try{
     const {error}=await supabaseClient.from(FILO_MSG).insert({driver_id:currentUser.id,sender_id:currentUser.id,message});
     if(error)throw error; input.value=""; await loadFiloChat(currentUser.id,"driverVehicleChatLog",currentUser.id);
-    void sendFiloraPush({type:"driver_message",title:"FILORA — Şoförden yeni mesaj",body:(currentProfile.full_name||"Şoför")+": "+message.slice(0,140),url:filoraPushUrl("admin-chat",currentUser.id,currentProfile.full_name||"Şoför")});
   }catch(e){toast("Mesaj gönderilemedi. Mesajlaşma için Supabase SQL kurulumu gerekiyor.","error");console.warn(e);}
   finally{if(btn)btn.disabled=false;}
 }
 async function setupDriverVehicleChat(){
   if(!currentUser||!currentProfile||currentProfile.role!=="driver")return;
   const me=currentUser.id;
-  if(driverChatShouldBeOpen())openDriverChatPanel(false);
   const rows=await loadFiloChat(me,"driverVehicleChatLog",me);
-  if(rows.some(m=>m.sender_id!==me&&!m.read_at)){openDriverChatPanel(true);markFiloChatRead(me,false);}
+  setDriverChatUnread(rows.filter(m=>m.sender_id!==me&&!m.read_at).length);
   if(driverChatChannel){try{supabaseClient.removeChannel(driverChatChannel);}catch(e){}}
-  driverChatChannel=supabaseClient.channel("filora-driver-chat-"+me).on("postgres_changes",{event:"DELETE",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},()=>loadFiloChat(me,"driverVehicleChatLog",me)).on("postgres_changes",{event:"INSERT",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},p=>{
-    const m=p.new||{};
-    if(m.sender_id&&m.sender_id!==me){
-      openDriverChatPanel(true);
-      toast("💬 Yönetimden yeni mesaj: "+String(m.message||"").slice(0,60));
-      try{navigator.vibrate&&navigator.vibrate(150);}catch(e){}
-      markFiloChatRead(me,false);
-    }
-    loadFiloChat(me,"driverVehicleChatLog",me);
-  }).subscribe();
+  driverChatChannel=supabaseClient.channel("filora-driver-chat-"+me)
+    .on("postgres_changes",{event:"DELETE",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},async()=>{
+      const latest=await loadFiloChat(me,"driverVehicleChatLog",me);
+      setDriverChatUnread(latest.filter(m=>m.sender_id!==me&&!m.read_at).length);
+    })
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:FILO_MSG,filter:"driver_id=eq."+me},async p=>{
+      const m=p.new||{};
+      const latest=await loadFiloChat(me,"driverVehicleChatLog",me);
+      const unread=latest.filter(x=>x.sender_id!==me&&!x.read_at).length;
+      setDriverChatUnread(unread);
+      if(m.sender_id&&m.sender_id!==me){
+        toast("💬 Yönetimden yeni mesajınız var.");
+        try{navigator.vibrate&&navigator.vibrate(150);}catch(e){}
+        if(driverView==="messages"){
+          await markFiloChatRead(me,false);
+          setDriverChatUnread(0);
+        }
+      }
+    }).subscribe();
 }
 
 /* ---------- ADMİN ---------- */
@@ -5337,8 +5323,7 @@ async function sendAdminDriverChatMessage(event){
   const btn=input?.parentElement?.querySelector("button"); if(btn)btn.disabled=true;
   try{
     const {error}=await supabaseClient.from(FILO_MSG).insert({driver_id:activeAdminChatDriverId,sender_id:currentUser.id,message});
-    if(error)throw error; const targetDriverId=activeAdminChatDriverId; input.value=""; await loadFiloChat(targetDriverId,"adminDriverChatLog",currentUser.id);
-    void sendFiloraPush({type:"message",driverId:targetDriverId,title:"FILORA — Yönetimden yeni mesaj",body:message.slice(0,160),url:filoraPushUrl("chat")});
+    if(error)throw error; input.value=""; await loadFiloChat(activeAdminChatDriverId,"adminDriverChatLog",currentUser.id);
   }catch(e){toast("Mesaj gönderilemedi. Supabase mesajlaşma SQL kurulumunu kontrol edin.","error");console.warn(e);}
   finally{if(btn)btn.disabled=false;}
 }
@@ -11035,6 +11020,7 @@ function renderOptions(){
 
 const DRIVER_VIEWS={
   home:"Ana Sayfa",
+  messages:"Mesajlar",
   fuel:"Yakıt kayıtları",
   trip:"Sefer tablosu",
   earnings:"Kazançlar",
@@ -11071,7 +11057,7 @@ function showDriverTab(tab){
   if(!DRIVER_VIEWS[tab])tab="fuel";
   driverView=tab;
 
-  const ids={home:"driverHomeView",fuel:"driverFuelView",trip:"driverTripView",earnings:"driverEarningsView",deductions:"driverDeductionsView",leave:"driverLeaveView",vehicle:"driverVehicleView",ann:"driverAnnView",docs:"driverDocsView"};
+  const ids={home:"driverHomeView",messages:"driverMessagesView",fuel:"driverFuelView",trip:"driverTripView",earnings:"driverEarningsView",deductions:"driverDeductionsView",leave:"driverLeaveView",vehicle:"driverVehicleView",ann:"driverAnnView",docs:"driverDocsView"};
 
   Object.keys(ids).forEach(k=>{
     const el=document.getElementById(ids[k]);
@@ -11130,6 +11116,15 @@ function showDriverTab(tab){
 
   if(tab==="ann"){
     refreshDriverAnnouncements();
+  }
+
+  if(tab==="messages"){
+    openDriverChatPanel(false);
+    loadFiloChat(currentUser?.id,"driverVehicleChatLog",currentUser?.id).then(async rows=>{
+      const unread=(rows||[]).filter(m=>m.sender_id!==currentUser?.id&&!m.read_at).length;
+      if(unread){await markFiloChatRead(currentUser.id,false);}
+      setDriverChatUnread(0);
+    });
   }
 
   if(tab==="docs"){
@@ -11687,6 +11682,12 @@ function renderDriverAnnouncements(){
     </div>`).join("");
 }
 
+function setDriverChatUnread(count){
+  const badge=document.getElementById("driverChatUnreadBadge");
+  const n=Math.max(0,Number(count)||0);
+  if(badge){badge.textContent=n>99?"99+":String(n);badge.classList.toggle("hidden",n===0||driverView==="messages");}
+}
+
 function updateDriverBadges(){
 
   const lb=document.getElementById("driverLeaveBadge");
@@ -11753,120 +11754,6 @@ let driverAnnChannel=null;
 let driverAnnFlight=null;
 let driverAnnGeneration=0;
 let driverAnnAgain=false;
-
-// ================= FILORA WEB PUSH =================
-function filoraBase64UrlToBytes(value){
-  const padding="=".repeat((4-value.length%4)%4);
-  const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
-  const raw=atob(base64);
-  return Uint8Array.from(raw,c=>c.charCodeAt(0));
-}
-function filoraPushUrl(target,driverId="",driverName=""){
-  const u=new URL("./",location.href);
-  u.searchParams.set("filora-push",target);
-  if(driverId)u.searchParams.set("driverId",driverId);
-  if(driverName)u.searchParams.set("driverName",driverName);
-  return u.href;
-}
-async function saveFiloraPushSubscription(subscription){
-  if(!currentUser?.id||currentProfile?.role!=="driver")throw new Error("Şoför oturumu bulunamadı.");
-  const data=subscription.toJSON();
-  if(!data.endpoint||!data.keys?.p256dh||!data.keys?.auth)throw new Error("Telefon bildirim aboneliği eksik.");
-  const {error}=await supabaseClient.from("filora_push_subscriptions").upsert({
-    user_id:currentUser.id,
-    endpoint:data.endpoint,
-    p256dh:data.keys.p256dh,
-    auth:data.keys.auth,
-    expiration_time:data.expirationTime?new Date(data.expirationTime).toISOString():null,
-    updated_at:new Date().toISOString()
-  },{onConflict:"user_id,endpoint"});
-  if(error)throw error;
-}
-async function refreshFiloraPushUI(){
-  const card=document.getElementById("filoraPushCard");
-  const status=document.getElementById("filoraPushStatus");
-  const button=document.getElementById("filoraPushEnableButton");
-  if(!card||!status||!button)return;
-  if(!currentUser||currentProfile?.role!=="driver"){card.hidden=true;return;}
-  card.hidden=false;
-  if(!window.isSecureContext||!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
-    status.textContent="Bu tarayıcı veya bağlantı Web Push bildirimlerini desteklemiyor. Siteyi HTTPS üzerinden Chrome ile açın.";
-    button.disabled=true;button.textContent="Desteklenmiyor";return;
-  }
-  if(Notification.permission==="denied"){
-    status.textContent="Bildirim izni daha önce engellenmiş. Chrome > Site ayarları > Bildirimler bölümünden FILORA için izin verin.";
-    button.disabled=false;button.textContent="İzin ayarlarını kontrol edin";return;
-  }
-  button.disabled=false;
-  try{
-    const registration=await navigator.serviceWorker.ready;
-    const subscription=await registration.pushManager.getSubscription();
-    if(subscription&&Notification.permission==="granted"){
-      await saveFiloraPushSubscription(subscription);
-      card.hidden=true;
-      return;
-    }
-  }catch(e){console.warn("FILORA push aboneliği kontrol edilemedi:",e);}
-  status.textContent="Yönetimden mesaj ve yeni duyuruları uygulama kapalıyken de almak için bildirimleri etkinleştirin.";
-  button.textContent="🔔 Bildirimleri aç";
-}
-async function enableFiloraPush(){
-  const button=document.getElementById("filoraPushEnableButton");
-  const status=document.getElementById("filoraPushStatus");
-  if(!currentUser||currentProfile?.role!=="driver"){toast("Önce şoför hesabınızla giriş yapın.","error");return;}
-  if(!window.isSecureContext||!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
-    toast("Telefon bildirimleri için HTTPS destekli Chrome kullanın.","error");return;
-  }
-  if(button)button.disabled=true;
-  try{
-    let permission=Notification.permission;
-    if(permission==="default")permission=await Notification.requestPermission();
-    if(permission!=="granted")throw new Error(permission==="denied"?"Bildirim izni reddedildi. Chrome site ayarlarından izin verin.":"Bildirim izni alınamadı.");
-    const registration=await navigator.serviceWorker.ready;
-    let subscription=await registration.pushManager.getSubscription();
-    if(!subscription){
-      subscription=await registration.pushManager.subscribe({
-        userVisibleOnly:true,
-        applicationServerKey:filoraBase64UrlToBytes(FILORA_PUSH_VAPID_PUBLIC_KEY)
-      });
-    }
-    await saveFiloraPushSubscription(subscription);
-    const {data,error}=await supabaseClient.functions.invoke("send-filora-push",{body:{type:"test",title:"FILORA bildirimleri hazır",body:"Telefonunuz yeni mesaj ve duyuruları alabilecek.",url:filoraPushUrl("home")}});
-    if(error)console.warn("FILORA test bildirimi gönderilemedi:",error);
-    if(status)status.textContent="Bildirim aboneliğiniz kaydedildi.";
-    toast("🔔 Telefon bildirimleri etkinleştirildi.");
-    await refreshFiloraPushUI();
-  }catch(e){
-    console.error("FILORA push kurulumu:",e);
-    toast("Bildirimler açılamadı: "+(e.message||"Kurulum ayarlarını kontrol edin."),"error");
-    if(status)status.textContent=e.message||"Bildirim kurulumu tamamlanamadı.";
-  }finally{if(button)button.disabled=false;}
-}
-async function sendFiloraPush(payload){
-  try{
-    const {data,error}=await supabaseClient.functions.invoke("send-filora-push",{body:payload});
-    if(error)throw error;
-    return data;
-  }catch(e){console.warn("FILORA push gönderilemedi; uygulama içi mesaj kaydı korunuyor:",e);return null;}
-}
-function handleFiloraPushDeepLink(){
-  let params;
-  try{params=new URLSearchParams(location.search);}catch(_){return;}
-  const target=params.get("filora-push");
-  if(!target)return;
-  const driverId=params.get("driverId")||"";
-  const driverName=params.get("driverName")||"Şoför";
-  params.delete("filora-push");params.delete("driverId");params.delete("driverName");
-  const query=params.toString();
-  try{history.replaceState({},"",location.pathname+(query?"?"+query:"")+location.hash);}catch(_){}
-  if(currentProfile?.role==="driver"){
-    if(target==="chat")setTimeout(()=>{showDriverTab("fuel");openDriverChatPanel(true);},500);
-    else if(target==="announcement")setTimeout(()=>{showDriverTab("ann");refreshDriverAnnouncements();},500);
-  }else if(currentProfile?.role==="admin"&&target==="admin-chat"&&driverId){
-    setTimeout(()=>openAdminDriverChat(driverId,driverName),900);
-  }
-}
-// ================= END FILORA WEB PUSH =================
 
 function driverAnnouncementSession(allowHidden=false){
   return (allowHidden||!document.hidden) && currentUser && currentProfile?.role==="driver" && !document.getElementById("driverApp")?.classList.contains("hidden") ? currentUser.id : null;
@@ -12226,10 +12113,9 @@ async function publishAnnouncement(){
     return;
   }
 
-  void sendFiloraPush({type:"announcement",title:title||"Yeni yönetim duyurusu",body:body.slice(0,160),url:filoraPushUrl("announcement")});
   document.getElementById("annTitle").value="";
   document.getElementById("annBody").value="";
-  showStatus("annStatus","Duyuru yayınlandı. Şoförlere telefon bildirimi gönderiliyor.","success");
+  showStatus("annStatus","Duyuru yayınlandı. Şoförler Duyurular sekmesinde görecek.","success");
 
   await loadAnnouncements();
   renderAdminAnnouncements();
