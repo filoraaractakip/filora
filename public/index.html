@@ -14285,6 +14285,7 @@ function clearAdminDeductionFilters(){
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id)};
+var esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})};
 var nf=function(v,d){d=d||0;try{return Number(v||0).toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d})}catch(e){return String(v)}};
 var ist=function(){try{return getIstanbulDateString()}catch(e){return new Date().toISOString().slice(0,10)}};
 var addDays=function(s,n){var d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
@@ -14421,6 +14422,12 @@ apply(get()==="light"?"light":"dark");
 #mmsD .mc{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:12px}
 #mmsD .mc b{display:block;font-size:19px}
 #mmsD .an{display:block;width:100%;text-align:left;color:#fff;background:#07183a;border:1px solid #1d78c9;border-radius:14px;padding:12px;margin-bottom:12px}
+
+/* Tarih aralığı: "Uygula" düğmesi tüm satırı kaplamasın, giriş alanlarıyla aynı hizada küçük kalsın */
+@media (min-width:901px){
+  #periodBar.period-bar{grid-template-columns:minmax(0,200px) minmax(0,200px) max-content}
+  #periodBar .date-range-button{justify-self:start;align-self:end;min-width:140px;padding:0 28px}
+}
 </style>
 <script>
 (function(){
