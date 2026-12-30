@@ -14691,5 +14691,115 @@ function run(){try{driver()}catch(e){console.error(e)}}
 run();setInterval(run,2000);
 })();
 </script>
+<script>
+/* Yedek araç yakıt / AdBlue: ana yakıt kayıtlarından ayrı tutulur */
+(()=>{
+const T="vehicle_usage_fuel", B="yedek-yakit";
+let rows=[], editId=null;
+const isAdmin=()=>currentProfile?.role==="admin";
+const el=id=>document.getElementById(id);
+const panel=document.createElement("section");
+panel.className="panel";
+panel.innerHTML=`<div class="panel-head"><h2>Yedek araç yakıt / AdBlue</h2></div>
+<div id="yfForm">
+<div class="field"><label for="yfDate">Tarih</label><input type="date" id="yfDate"></div>
+<div class="field"><label for="yfPlate">Araç plakası</label><input type="text" id="yfPlate" maxlength="14"></div>
+<div class="field"><label for="yfFuel">Mazot (litre)</label><input type="number" id="yfFuel" min="0" step="0.01" inputmode="decimal"></div>
+<div class="field"><label for="yfAdblue">AdBlue (litre)</label><input type="number" id="yfAdblue" min="0" step="0.01" inputmode="decimal"></div>
+<div class="field"><label for="yfPhoto">Fiş fotoğrafı</label><input type="file" id="yfPhoto" accept="image/*"></div>
+<button type="button" class="btn-orange" id="yfSave">Kaydet</button>
+<button type="button" class="btn-secondary" id="yfCancel">Vazgeç</button>
+</div>
+<div id="yfStatus" class="status" role="status"></div><div id="yfList"></div>`;
+const q=s=>panel.querySelector(s);
+const msg=(m,t="error")=>showStatus("yfStatus",m,t);
+
+function reset(){
+  editId=null;
+  ["#yfPlate","#yfFuel","#yfAdblue","#yfPhoto"].forEach(s=>q(s).value="");
+  q("#yfDate").value=getIstanbulDateString();
+  q("#yfForm").style.display=isAdmin()?"none":"";
+  q("#yfCancel").style.display="none";
+}
+function place(){
+  const home=isAdmin()?el("view-yedek"):document.querySelector('[aria-labelledby="driverUsageHistoryTitle"]');
+  if(!home||panel.isConnected)return;
+  isAdmin()?home.appendChild(panel):home.before(panel);
+  reset();
+}
+function draw(){
+  q("#yfList").innerHTML=rows.length?rows.map(r=>{
+    const who=isAdmin()?((profiles.find(p=>p.id===r.driver_id)||{}).full_name||"—")+" · ":"";
+    return `<article class="admin-card" style="margin-top:10px"><strong>${escapeHtml(who+r.plate)}</strong>
+    <div>${r.fuel_date.split("-").reverse().join(".")} · Mazot ${formatNumber(r.fuel_liters,2)} LT · AdBlue ${formatNumber(r.adblue_liters,2)} LT</div>
+    <div class="actions" style="display:flex;gap:8px;margin-top:8px">
+    ${r.receipt_path?`<button type="button" data-a="photo" data-id="${r.id}">Fotoğraf</button>`:""}
+    <button type="button" data-a="edit" data-id="${r.id}">Düzenle</button>
+    <button type="button" class="danger" data-a="del" data-id="${r.id}">Sil</button></div></article>`;
+  }).join(""):'<div class="empty">Henüz yedek araç yakıt kaydı yok.</div>';
+}
+async function load(){
+  if(!currentUser)return;
+  place();
+  const {data,error}=await supabaseClient.from(T).select("*").order("fuel_date",{ascending:false}).limit(500);
+  if(error)return msg("Yakıt kayıtları okunamadı: "+error.message);
+  rows=data.filter(r=>isAdmin()||r.driver_id===currentUser.id);
+  draw();
+}
+async function save(){
+  const old=rows.find(r=>r.id===editId);
+  const rec={fuel_date:q("#yfDate").value,plate:formatPlate(q("#yfPlate").value||""),
+    fuel_liters:Number(q("#yfFuel").value||0),adblue_liters:Number(q("#yfAdblue").value||0)};
+  if(!rec.fuel_date||!rec.plate)return msg("Tarih ve plaka girin.");
+  if(!(rec.fuel_liters>=0&&rec.adblue_liters>=0&&rec.fuel_liters+rec.adblue_liters>0))return msg("Mazot veya AdBlue litresini girin.");
+  const file=q("#yfPhoto").files[0], owner=old?old.driver_id:currentUser.id;
+  let path=null;
+  q("#yfSave").disabled=true;
+  try{
+    if(file){
+      path=`${owner}/${Date.now()}.${(file.name.split(".").pop()||"jpg").toLowerCase()}`;
+      const {error}=await supabaseClient.storage.from(B).upload(path,file,{contentType:file.type});
+      if(error){path=null;throw error;}
+      rec.receipt_path=path;
+    }
+    const res=old
+      ?await supabaseClient.from(T).update(rec).eq("id",old.id).select("id")
+      :await supabaseClient.from(T).insert({...rec,driver_id:owner}).select("id");
+    if(res.error)throw res.error;
+    if(!res.data.length)throw new Error("Veritabanı izin vermedi.");
+    if(path&&old?.receipt_path)await supabaseClient.storage.from(B).remove([old.receipt_path]);
+    reset(); msg("Kaydedildi.","success"); await load();
+  }catch(e){
+    if(path)await supabaseClient.storage.from(B).remove([path]);
+    msg("Kaydedilemedi: "+e.message);
+  }finally{q("#yfSave").disabled=false;}
+}
+panel.addEventListener("click",async e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  if(b.id==="yfSave")return save();
+  if(b.id==="yfCancel")return reset();
+  const r=rows.find(x=>String(x.id)===b.dataset.id); if(!r)return;
+  if(b.dataset.a==="edit"){
+    editId=r.id;
+    q("#yfDate").value=r.fuel_date; q("#yfPlate").value=r.plate;
+    q("#yfFuel").value=r.fuel_liters; q("#yfAdblue").value=r.adblue_liters;
+    q("#yfForm").style.display=""; q("#yfCancel").style.display="";
+    q("#yfForm").scrollIntoView({behavior:"smooth"});
+  }else if(b.dataset.a==="photo"){
+    const w=window.open("","_blank");
+    const {data,error}=await supabaseClient.storage.from(B).createSignedUrl(r.receipt_path,300);
+    if(error){w?.close();return msg("Fotoğraf açılamadı: "+error.message);}
+    if(w)w.location=data.signedUrl;
+  }else if(await askConfirm("Bu yakıt kaydı kalıcı olarak silinsin mi?","Sil")){
+    const {data,error}=await supabaseClient.from(T).delete().eq("id",r.id).select("id");
+    if(error||!data.length)return msg("Silinemedi: "+(error?.message||"Veritabanı izin vermedi."));
+    if(r.receipt_path)await supabaseClient.storage.from(B).remove([r.receipt_path]);
+    reset(); await load();
+  }
+});
+const original=window.loadVehicleUsageNotes;
+window.loadVehicleUsageNotes=async(...a)=>{await original(...a);await load();};
+})();
+</script>
 </body>
 </html>
