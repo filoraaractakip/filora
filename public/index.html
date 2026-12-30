@@ -6257,7 +6257,7 @@ function shortDate(d){
 function getCycleInfo(driverId){
 
   const list=records
-    .filter(r=>r.driver_id===driverId && !r.vehicle_change_id)
+    .filter(r=>r.driver_id===driverId && !r.vehicle_change_id && !r.alt_plate)
     .sort((a,b)=>getRecordDateTimeValue(a)-getRecordDateTimeValue(b));
 
   const first=list.find(r=>Number(r.km||0)>0);
@@ -8566,7 +8566,7 @@ function getFuelPeriods(driverId){
      Bir sonraki full'deki mazot, harcanan yakıtı tamamlar; bu yüzden kapanan döneme yazılır.
      Her yakıt kaydı yalnızca BİR döneme girer. */
   const list=records
-    .filter(r=>r.driver_id===driverId && !r.vehicle_change_id)
+    .filter(r=>r.driver_id===driverId && !r.vehicle_change_id && !r.alt_plate)
     .sort((a,b)=>getRecordDateTimeValue(a)-getRecordDateTimeValue(b));
   const marks=[];
   list.forEach((r,i)=>{ if(r.is_month_end && Number(r.km||0)>0)marks.push(i); });
@@ -14694,7 +14694,7 @@ run();setInterval(run,2000);
 <script>
 /* Yedek araç yakıt / AdBlue: ana yakıt kayıtlarından ayrı tutulur */
 (()=>{
-const T="vehicle_usage_fuel", B="yedek-yakit";
+const T="vehicle_usage_fuel", B="fuel-receipts";
 let rows=[], editId=null, picked=null;
 const isAdmin=()=>currentProfile?.role==="admin";
 const el=id=>document.getElementById(id);
@@ -14749,7 +14749,7 @@ async function load(){
   const {data,error}=await supabaseClient.from(T).select("*").order("fuel_date",{ascending:false}).limit(500);
   if(error)return msg("Yakıt kayıtları okunamadı: "+error.message);
   rows=data.filter(r=>isAdmin()||r.driver_id===currentUser.id);
-  draw(); drawExtra(); await loadPlates();
+  draw(); await loadPlates();
 }
 async function save(){
   const old=rows.find(r=>r.id===editId);
@@ -14774,6 +14774,7 @@ async function save(){
     if(!res.data.length)throw new Error("Veritabanı izin vermedi.");
     if(path&&old?.receipt_path)await supabaseClient.storage.from(B).remove([old.receipt_path]);
     reset(); msg("Kaydedildi.","success"); await load();
+    if(!isAdmin()){await loadDriverData(); renderDriverHistory();}
   }catch(e){
     if(path)await supabaseClient.storage.from(B).remove([path]);
     msg("Kaydedilemedi: "+e.message);
@@ -14802,6 +14803,7 @@ panel.addEventListener("click",async e=>{
     if(error||!data.length)return msg("Silinemedi: "+(error?.message||"Veritabanı izin vermedi."));
     if(r.receipt_path)await supabaseClient.storage.from(B).remove([r.receipt_path]);
     reset(); await load();
+    if(!isAdmin()){await loadDriverData(); renderDriverHistory();}
   }
 });
 panel.addEventListener("change",e=>{
@@ -14840,26 +14842,6 @@ async function loadPlates(){
   if(own&&!own.value&&currentProfile?.plate)own.value=formatPlate(currentProfile.plate);
 }
 
-/* Yakıt kayıtları ekranında da göster (hesaplara katılmaz) */
-const extra=document.createElement("div");
-function drawExtra(){
-  const home=isAdmin()?el("recordsTable")?.closest("section,.panel"):el("driverHistory");
-  if(!home)return;
-  if(!extra.isConnected)isAdmin()?home.appendChild(extra):home.after(extra);
-  extra.innerHTML=rows.length?'<h3 style="margin:16px 0 8px">Yedek araç yakıt kayıtları</h3>'+rows.map(r=>{
-    const who=isAdmin()?((profiles.find(p=>p.id===r.driver_id)||{}).full_name||"—")+" · ":"";
-    return `<article class="admin-card" style="margin-bottom:8px"><strong>${escapeHtml(who+r.plate)}</strong> <span class="tag">Yedek araç</span>
-    <div>${r.fuel_date.split("-").reverse().join(".")} · Mazot ${formatNumber(r.fuel_liters,2)} LT · AdBlue ${formatNumber(r.adblue_liters,2)} LT</div>
-    ${r.receipt_path?`<button type="button" data-path="${escapeHtml(r.receipt_path)}">Fotoğraf</button>`:""}</article>`;
-  }).join(""):"";
-}
-extra.addEventListener("click",async e=>{
-  const path=e.target.dataset.path; if(!path)return;
-  const w=window.open("","_blank");
-  const {data,error}=await supabaseClient.storage.from(B).createSignedUrl(path,300);
-  if(error){w?.close();return alert("Fotoğraf açılamadı: "+error.message);}
-  if(w)w.location=data.signedUrl;
-});
 const openNote=window.openUsageNoteModal;
 window.openUsageNoteModal=id=>{
   const v=findUsageNote(id);
