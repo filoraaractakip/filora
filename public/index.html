@@ -2002,15 +2002,14 @@ html:not([data-theme=light]) #driverBnav{background:#051530;border-top:1px solid
         <div class="admin-card" style="margin:4px 0 14px;padding:12px 14px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span class="muted">Toplam sefer</span><strong id="usageTripTotal" style="font-size:22px;color:var(--orange)">0</strong></div>
         </div>
-        <div class="field"><label for="usageNoteText">Açıklama / Not (isteğe bağlı)</label><textarea id="usageNoteText" rows="3" maxlength="1000" placeholder="Araç veya çalışma hakkında eklemek istediğiniz not..."></textarea></div>
         <div id="usageNoteStatus" class="status" role="status" aria-live="polite"></div>
         <button type="button" class="btn-orange" id="saveUsageNoteBtn" onclick="saveVehicleUsageNote()">Kaydı gönder</button>
       </section>
       <section class="panel" aria-labelledby="usageKmTitle">
 <div class="panel-head"><h2 id="usageKmTitle">Yedek araç km</h2></div>
-<div class="field"><label for="usageKmDate">Tarih</label><input type="date" id="usageKmDate"></div>
 <div class="field"><label for="usageKmPlate">Araç plakası</label><input type="text" id="usageKmPlate" maxlength="14"></div>
 <div class="field"><label for="usageNoteKm">Yapılan kilometre (KM)</label><input type="number" id="usageNoteKm" min="1" step="1" inputmode="numeric" placeholder="Örn. 850"></div>
+<div class="field"><label for="usageNoteText">Açıklama (hangi tarihler arasında)</label><textarea id="usageNoteText" rows="3" maxlength="1000" placeholder="Örn. 01.12 – 05.12 arası yedek araçla çalıştım"></textarea></div>
 <div id="usageKmStatus" class="status" role="status" aria-live="polite"></div>
 <button type="button" class="btn-orange" id="saveUsageKmBtn" onclick="saveVehicleUsageKm()">KM kaydet</button>
 </section>
@@ -11323,7 +11322,6 @@ function showDriverTab(tab){
   if(tab==="vehicle"){
     const dt=document.getElementById("usageNoteDate"); if(dt&&!dt.value)dt.value=getIstanbulDateString();
     const pl=document.getElementById("usageNotePlate"); if(pl&&!pl.value&&currentProfile?.plate)pl.value=currentProfile.plate;
-    const kd=document.getElementById("usageKmDate"); if(kd&&!kd.value)kd.value=getIstanbulDateString();
     updateUsageTripTotal();
     loadVehicleUsageNotes();
   }
@@ -11846,7 +11844,7 @@ async function saveVehicleUsageNote(){
   const shortTrips=Math.floor(Number(document.getElementById("usageShortTrips")?.value||0));
   const mediumTrips=Math.floor(Number(document.getElementById("usageMediumTrips")?.value||0));
   const longTrips=Math.floor(Number(document.getElementById("usageLongTrips")?.value||0));
-  const note=(document.getElementById("usageNoteText")?.value||"").trim();
+  const note="";
   const status=document.getElementById("usageNoteStatus"),btn=document.getElementById("saveUsageNoteBtn");
   const fail=m=>showStatus("usageNoteStatus",m,"error");
   if(!date)return fail("Kullanım tarihini seçin.");
@@ -11862,7 +11860,6 @@ async function saveVehicleUsageNote(){
     });
     if(error)throw error;
     ["usageShortTrips","usageMediumTrips","usageLongTrips"].forEach(id=>document.getElementById(id).value="0");
-    document.getElementById("usageNoteText").value="";
     updateUsageTripTotal();
     showStatus("usageNoteStatus","Yedek araç kaydınız başarıyla kaydedildi. Yönetici panelinden görüntülenebilir.","success");
     await loadVehicleUsageNotes();
@@ -11872,18 +11869,20 @@ async function saveVehicleUsageNote(){
 
 async function saveVehicleUsageKm(){
   if(!currentUser||currentProfile?.role!=="driver")return;
-  const date=document.getElementById("usageKmDate").value;
+  const date=getIstanbulDateString();
+  const note=document.getElementById("usageNoteText").value.trim();
   const plate=formatPlate(document.getElementById("usageKmPlate").value||"");
   const km=Number(document.getElementById("usageNoteKm").value);
   const msg=(m,t="error")=>showStatus("usageKmStatus",m,t);
-  if(!date)return msg("Tarihi seçin.");
   if(!plate)return msg("Araç plakasını yazın.");
   if(!(km>0))return msg("Geçerli bir kilometre girin.");
+  if(!note)return msg("Açıklamaya hangi tarihler arasında olduğunu yazın.");
   const btn=document.getElementById("saveUsageKmBtn"); btn.disabled=true;
   try{
-    const {error}=await supabaseClient.from("vehicle_usage_notes").insert({driver_id:currentUser.id,usage_date:date,plate,km,short_trips:0,medium_trips:0,long_trips:0,note:null});
+    const {error}=await supabaseClient.from("vehicle_usage_notes").insert({driver_id:currentUser.id,usage_date:date,plate,km,short_trips:0,medium_trips:0,long_trips:0,note});
     if(error)throw error;
     document.getElementById("usageNoteKm").value="";
+    document.getElementById("usageNoteText").value="";
     msg("Yedek araç km kaydedildi.","success");
     await loadVehicleUsageNotes();
   }catch(e){console.error(e);msg("KM kaydedilemedi: "+(e.message||"Bilinmeyen hata"));}
