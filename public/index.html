@@ -8058,7 +8058,7 @@ async function buildTripsPdf(ctx){
       startY:y2,
       margin:{top:33,left:14+fuelW+4,right:14},
       head:[["Ay başı km","Ay sonu km","Yedek araç km","Toplam km"]],
-      body:[[kmTxt(kmS),kmTxt(kmE),kmTxt(altKmPdf),kmTxt(ownKmPdf)]],
+      body:[[kmTxt(kmS),kmTxt(kmE),kmTxt(altKmPdf),kmTxt(ownKmPdf+altKmPdf)]],
       styles:Object.assign({},small.styles,{halign:"right"}),
       headStyles:Object.assign({},small.headStyles,{halign:"right"})
     }));
@@ -8195,7 +8195,8 @@ async function buildTripsPdf(ctx){
         })
         .sort((a,b)=>String(a.usage_date||"").localeCompare(String(b.usage_date||"")) || String(a.created_at||"").localeCompare(String(b.created_at||"")));
 
-      if(notes.length){
+      const trips=notes.filter(v=>Number(v.short_trips||0)+Number(v.medium_trips||0)+Number(v.long_trips||0)>0);
+      if(trips.length){
         let ny=doc.lastAutoTable.finalY+(hasAlt ? 12 : 10);
         if(ny>ph-50){
           doc.addPage();
@@ -8211,21 +8212,20 @@ async function buildTripsPdf(ctx){
         const wd=!!ctx.withDriver;
         const o=wd ? 1 : 0;
         const nHead=wd
-          ? ["#","Tarih","Şoför","Plaka","KM","Kısa","Orta","Uzun","Toplam sefer","Açıklama"]
-          : ["#","Tarih","Plaka","KM","Kısa","Orta","Uzun","Toplam sefer","Açıklama"];
-        let sKm=0,sS=0,sM=0,sL=0;
-        const nBody=notes.map((v,i)=>{
-          const kmv=Number(v.km||0),sh=Number(v.short_trips||0),md=Number(v.medium_trips||0),lg=Number(v.long_trips||0);
-          sKm+=kmv; sS+=sh; sM+=md; sL+=lg;
+          ? ["#","Tarih","Şoför","Plaka","Kısa","Orta","Uzun","Toplam sefer","Açıklama"]
+          : ["#","Tarih","Plaka","Kısa","Orta","Uzun","Toplam sefer","Açıklama"];
+        let sS=0,sM=0,sL=0;
+        const nBody=trips.map((v,i)=>{
+          const sh=Number(v.short_trips||0),md=Number(v.medium_trips||0),lg=Number(v.long_trips||0);
+          sS+=sh; sM+=md; sL+=lg;
           const pr=profiles.find(x=>x.id===v.driver_id)||{};
           const row=[String(i+1),fmtDate(String(v.usage_date||"").slice(0,10))];
           if(wd)row.push(pr.full_name||"—");
-          row.push(v.plate||"—",kmv>0 ? formatNumber(kmv,0) : "—",String(sh),String(md),String(lg),String(sh+md+lg),v.note||"—");
+          row.push(v.plate||"—",String(sh),String(md),String(lg),String(sh+md+lg),Number(v.km||0)>0 ? "—" : (v.note||"—"));
           return row;
         });
         const nFoot=[[
           {content:"TOPLAM",colSpan:3+o,styles:{halign:"right"}},
-          {content:sKm>0 ? formatNumber(sKm,0) : "—",styles:{halign:"right"}},
           {content:String(sS),styles:{halign:"center"}},
           {content:String(sM),styles:{halign:"center"}},
           {content:String(sL),styles:{halign:"center"}},
@@ -8233,12 +8233,11 @@ async function buildTripsPdf(ctx){
           ""
         ]];
         const nCol={0:{halign:"center",cellWidth:10},1:{halign:"center",cellWidth:22}};
-        nCol[3+o]={halign:"right",cellWidth:22};
+        nCol[3+o]={halign:"center",cellWidth:16};
         nCol[4+o]={halign:"center",cellWidth:16};
         nCol[5+o]={halign:"center",cellWidth:16};
-        nCol[6+o]={halign:"center",cellWidth:16};
-        nCol[7+o]={halign:"center",cellWidth:24,fontStyle:"bold"};
-        nCol[8+o]={halign:"left"};
+        nCol[6+o]={halign:"center",cellWidth:24,fontStyle:"bold"};
+        nCol[7+o]={halign:"left"};
 
         doc.autoTable(Object.assign({},base,{
           startY:ny,
@@ -8247,6 +8246,24 @@ async function buildTripsPdf(ctx){
           foot:nFoot,
           showFoot:"lastPage",
           columnStyles:nCol,
+          styles:Object.assign({},base.styles,{overflow:"linebreak"})
+        }));
+      }
+      const kms=notes.filter(v=>Number(v.km||0)>0);
+      if(kms.length){
+        let ky=doc.lastAutoTable.finalY+10;
+        if(ky>ph-50){doc.addPage();ensureHeader();ky=36;}
+        doc.setFont("Carlito","bold");
+        doc.setFontSize(12);
+        doc.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+        doc.text("Yedek araç km",14,ky);
+        const w=!!ctx.withDriver;
+        doc.autoTable(Object.assign({},base,{
+          startY:ky+3,
+          head:[["#",...(w?["Şoför"]:[]),"Plaka","KM","Açıklama"]],
+          body:kms.map((v,i)=>[String(i+1),...(w?[(profiles.find(x=>x.id===v.driver_id)||{}).full_name||"—"]:[]),v.plate||"—",formatNumber(v.km,0),v.note||"—"]),
+          foot:[[{content:"TOPLAM",colSpan:w?3:2,styles:{halign:"right"}},formatNumber(kms.reduce((t,v)=>t+Number(v.km),0),0),""]],
+          showFoot:"lastPage",
           styles:Object.assign({},base.styles,{overflow:"linebreak"})
         }));
       }
