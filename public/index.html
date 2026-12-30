@@ -1620,7 +1620,7 @@ html:not([data-theme=light]) #driverBnav{background:#051530;border-top:1px solid
         </button>
         <button type="button" class="tile" onclick="showDriverTab('vehicle')">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l-1.5-6h-11z"/><path d="M7 11l1.5-4h7L17 11M7 17v2M17 17v2"/><circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/></svg>
-          Araç kullanım notları
+          Yedek araç
         </button>
         <button type="button" class="tile" onclick="showDriverTab('ann')">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
@@ -1988,15 +1988,11 @@ html:not([data-theme=light]) #driverBnav{background:#051530;border-top:1px solid
 
     <div id="driverVehicleView" hidden>
       <section class="panel" aria-labelledby="driverUsageNoteTitle">
-        <div class="panel-head"><h2 id="driverUsageNoteTitle">Araç kullanım notu</h2></div>
+        <div class="panel-head"><h2 id="driverUsageNoteTitle">Yedek araç</h2></div>
         <p class="page-subtitle" style="margin:-6px 0 16px">Kullandığınız aracı, toplam kilometreyi ve seferlerin kısa / orta / uzun dağılımını tek kayıtta bildirin. Bu kayıtlar kazanç ve yakıt hesaplarını değiştirmez.</p>
         <div class="field-row">
           <div class="field"><label for="usageNoteDate">Kullanım tarihi</label><input type="date" id="usageNoteDate" required></div>
           <div class="field"><label for="usageNotePlate">Kullanılan araç / plaka</label><input type="text" id="usageNotePlate" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="Örn. 34 ABC 123" required></div>
-        </div>
-        <div class="field">
-          <label for="usageNoteKm">Toplam kilometre (KM)</label>
-          <input type="number" id="usageNoteKm" min="0" step="1" inputmode="numeric" placeholder="Örn. 850" required>
         </div>
         <div class="field-row">
           <div class="field"><label for="usageShortTrips">Kısa sefer</label><input type="number" id="usageShortTrips" min="0" step="1" value="0" inputmode="numeric"></div>
@@ -2010,7 +2006,15 @@ html:not([data-theme=light]) #driverBnav{background:#051530;border-top:1px solid
         <div id="usageNoteStatus" class="status" role="status" aria-live="polite"></div>
         <button type="button" class="btn-orange" id="saveUsageNoteBtn" onclick="saveVehicleUsageNote()">Kaydı gönder</button>
       </section>
-      <section class="panel" aria-labelledby="driverUsageHistoryTitle">
+      <section class="panel" aria-labelledby="usageKmTitle">
+<div class="panel-head"><h2 id="usageKmTitle">Yedek araç km</h2></div>
+<div class="field"><label for="usageKmDate">Tarih</label><input type="date" id="usageKmDate"></div>
+<div class="field"><label for="usageKmPlate">Araç plakası</label><input type="text" id="usageKmPlate" maxlength="14"></div>
+<div class="field"><label for="usageNoteKm">Yapılan kilometre (KM)</label><input type="number" id="usageNoteKm" min="1" step="1" inputmode="numeric" placeholder="Örn. 850"></div>
+<div id="usageKmStatus" class="status" role="status" aria-live="polite"></div>
+<button type="button" class="btn-orange" id="saveUsageKmBtn" onclick="saveVehicleUsageKm()">KM kaydet</button>
+</section>
+<section class="panel" aria-labelledby="driverUsageHistoryTitle">
         <div class="panel-head"><h2 id="driverUsageHistoryTitle">Gönderdiğim kayıtlar</h2><button type="button" class="btn-secondary" onclick="loadVehicleUsageNotes()">Yenile</button></div>
         <div id="driverUsageNotesList"><div class="empty">Kayıtlar yükleniyor…</div></div>
       </section>
@@ -2181,7 +2185,7 @@ html:not([data-theme=light]) #driverBnav{background:#051530;border-top:1px solid
         </button>
         <button type="button" class="nav-item" data-view="yedek" onclick="showAdminView('yedek')">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M7 4h10M17 4l-2-2M17 4l-2 2"/></svg>
-          Araç kullanım notları
+          Yedek araç
         </button>
         <button type="button" class="nav-item" data-view="secenekler" onclick="showAdminView('secenekler')">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
@@ -2555,7 +2559,7 @@ html:not([data-theme=light]) #driverBnav{background:#051530;border-top:1px solid
         <!-- ARAÇ KULLANIM NOTLARI -->
         <section class="view hidden" id="view-yedek">
           <section class="panel">
-            <div class="panel-head"><h2>Şoför araç kullanım kayıtları <small class="muted-count" id="adminUsageNoteCount"></small></h2><button type="button" class="btn-secondary" onclick="loadVehicleUsageNotes(true)">Yenile</button></div>
+            <div class="panel-head"><h2>Şoför yedek araç kayıtları <small class="muted-count" id="adminUsageNoteCount"></small></h2><button type="button" class="btn-secondary" onclick="loadVehicleUsageNotes(true)">Yenile</button></div>
             <p class="page-subtitle" style="margin:-6px 0 16px">Şoförlerin gönderdiği araç, kilometre ve kısa / orta / uzun sefer dağılımlarını burada görüntüleyebilirsiniz. Bildirim gönderilmez; kayıtlar yalnızca bu listede tutulur.</p>
             <div class="filters" style="grid-template-columns:1.4fr 1fr 1fr 1.4fr auto">
               <input type="text" id="adminUsageSearch" placeholder="Şoför veya plaka ara" oninput="renderAdminUsageNotes()">
@@ -2591,7 +2595,7 @@ html:not([data-theme=light]) #driverBnav{background:#051530;border-top:1px solid
                 <option value="trips">Sefer</option>
                 <option value="vehicle_changes">Yedek araç</option>
                 <option value="driver_deductions">Ceza / kesinti</option>
-                <option value="vehicle_usage_notes">Araç kullanım notu</option>
+                <option value="vehicle_usage_notes">Yedek araç</option>
               </select>
               <input type="text" id="trashSearch" placeholder="Şoför, plaka veya kayıt ara" oninput="renderAdminTrash()">
               <button type="button" class="btn-secondary" onclick="clearTrashFilters()">Temizle</button>
@@ -2778,7 +2782,7 @@ html:not([data-theme=light]) #driverBnav{background:#051530;border-top:1px solid
 <!-- ARAÇ KULLANIM NOTU DÜZENLE (yönetici ve şoför) -->
 <div id="usageNoteModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="usageNoteModalTitle">
   <div class="modal-card">
-    <h2 id="usageNoteModalTitle">Araç kullanım kaydını düzenle</h2>
+    <h2 id="usageNoteModalTitle">Yedek araç kaydını düzenle</h2>
     <input type="hidden" id="unEditId">
     <div class="field"><label for="unDate">Kullanım tarihi</label><input type="date" id="unDate"></div>
     <div class="field"><label for="unPlate">Kullanılan araç / plaka</label><input type="text" id="unPlate" maxlength="20" autocapitalize="characters"></div>
@@ -8021,7 +8025,10 @@ async function buildTripsPdf(ctx){
     const kmTxt=v=>(v>0 ? formatNumber(v,0) : "—");
     const ownKmPdf=(kmS>0 && kmE>=kmS) ? (kmE-kmS) : 0;
     let altKmPdf=0;
-    try{altKmPdf=Number(driverAltDistance(pr.driverId,pr.start,pr.end))||0;}catch(e){console.warn("Yedek araç km:",e);}
+    try{
+      await loadVehicleUsageNotes(currentProfile && currentProfile.role==="admin");
+      altKmPdf=vehicleUsageNotes.filter(v=>{const d=String(v.usage_date||"").slice(0,10);return v.driver_id===pr.driverId&&d>=pr.start&&d<=pr.end;}).reduce((t,v)=>t+Number(v.km||0),0);
+    }catch(e){console.warn("Yedek araç km:",e);}
 
     /* Yakıt: aldığın yakıt ÷ km × 100 = tüketim % (full'den full'e) */
     const fp=getFuelPeriods(pr.driverId).filter(p=>dateInRange(p.endDate,pr.start,pr.end));
@@ -8052,7 +8059,7 @@ async function buildTripsPdf(ctx){
       startY:y2,
       margin:{top:33,left:14+fuelW+4,right:14},
       head:[["Ay başı km","Ay sonu km","Yedek araç km","Toplam km"]],
-      body:[[kmTxt(kmS),kmTxt(kmE),(altKmPdf>0 ? formatNumber(altKmPdf,0) : "—"),((ownKmPdf+altKmPdf)>0 ? formatNumber(ownKmPdf+altKmPdf,0) : "—")]],
+      body:[[kmTxt(kmS),kmTxt(kmE),kmTxt(altKmPdf),kmTxt(ownKmPdf)]],
       styles:Object.assign({},small.styles,{halign:"right"}),
       headStyles:Object.assign({},small.headStyles,{halign:"right"})
     }));
@@ -8176,12 +8183,12 @@ async function buildTripsPdf(ctx){
     }
   }
 
-  /* Araç kullanım notları: şoförlerin girdiği araç / km / kısa-orta-uzun sefer dağılımı kayıtları */
+  /* Yedek araç: şoförlerin girdiği araç / km / kısa-orta-uzun sefer dağılımı kayıtları */
   try{
     const u=ctx.usage;
     if(u){
       try{await loadVehicleUsageNotes(currentProfile && currentProfile.role==="admin");}
-      catch(e){console.warn("Araç kullanım notları:",e);}
+      catch(e){console.warn("Yedek araç:",e);}
       const notes=(typeof vehicleUsageNotes!=="undefined" ? vehicleUsageNotes : [])
         .filter(v=>{
           const d=String(v.usage_date||"").slice(0,10);
@@ -8199,7 +8206,7 @@ async function buildTripsPdf(ctx){
         doc.setFont("Carlito","bold");
         doc.setFontSize(12);
         doc.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
-        doc.text("Araç kullanım notları",14,ny);
+        doc.text("Yedek araç",14,ny);
         ny+=3;
 
         const wd=!!ctx.withDriver;
@@ -8855,7 +8862,7 @@ const TRASH_TYPES={
   fuel_records:"Yakıt kaydı",
   vehicle_changes:"Yedek araç",
   driver_deductions:"Ceza / kesinti",
-  vehicle_usage_notes:"Araç kullanım notu"
+  vehicle_usage_notes:"Yedek araç"
 };
 
 function trashDay(v){return v?String(v).slice(0,10):"";}
@@ -9251,7 +9258,7 @@ const ADMIN_VIEWS={
   secenekler:"Sefer seçenekleri",
   izinler:"İzin talepleri",
   duyurular:"Duyurular",
-  yedek:"Araç kullanım notları",
+  yedek:"Yedek araç",
   evraklar:"Evraklar",
   cop:"Çöp kutusu",
   rapor:"Rapor"
@@ -11241,7 +11248,7 @@ const DRIVER_VIEWS={
   earnings:"Kazançlar",
   deductions:"Trafik Ceza ve Kesinti",
   leave:"İzin",
-  vehicle:"Araç kullanım notları",
+  vehicle:"Yedek araç",
   ann:"Duyurular",
   docs:"Evraklarım"
 };
@@ -11316,6 +11323,7 @@ function showDriverTab(tab){
   if(tab==="vehicle"){
     const dt=document.getElementById("usageNoteDate"); if(dt&&!dt.value)dt.value=getIstanbulDateString();
     const pl=document.getElementById("usageNotePlate"); if(pl&&!pl.value&&currentProfile?.plate)pl.value=currentProfile.plate;
+    const kd=document.getElementById("usageKmDate"); if(kd&&!kd.value)kd.value=getIstanbulDateString();
     updateUsageTripTotal();
     loadVehicleUsageNotes();
   }
@@ -11656,7 +11664,7 @@ async function saveDriverVehicleRecord(){
 
 function renderDriverVehicleHistory(){
   const box=document.getElementById("driverVehicleHistory"); if(!box)return;
-  if(!vehicleChanges.length){box.innerHTML='<div class="empty">Henüz yedek araç kullanım kaydı yok.</div>';return;}
+  if(!vehicleChanges.length){box.innerHTML='<div class="empty">Henüz yedek araç kaydı yok.</div>';return;}
   box.innerHTML=vehicleChanges.map(v=>{
     const st=altSessionStats(v), linked=records.filter(r=>r.vehicle_change_id===v.id), r=linked[linked.length-1]||null;
     const date=r?.fuel_date||(v.start_at?getIstanbulDateString(new Date(v.start_at)):"");
@@ -11685,7 +11693,7 @@ async function editDriverVehicleRecord(id){
 
 async function deleteDriverVehicleRecord(id){
   const v=vehicleChanges.find(x=>x.id===id); if(!v||v.driver_id!==currentUser.id)return;
-  if(!await askConfirm("Bu yedek araç kullanım kaydı ve buna bağlı yakıt/KM kaydı çöp kutusuna taşınsın mı?","Çöpe taşı"))return;
+  if(!await askConfirm("Bu yedek araç kaydı ve buna bağlı yakıt/KM kaydı çöp kutusuna taşınsın mı?","Çöpe taşı"))return;
   let children;
   try{ children=await fetchAltChildren(id,currentUser.id); }
   catch(e){console.error(e);alert("Bağlı kayıtlar okunamadı, işlem iptal edildi: "+(e.message||""));return;}
@@ -11727,16 +11735,16 @@ async function loadVehicleUsageNotes(adminMode){
     if(currentProfile?.role==="admin")renderAdminUsageNotes();
     else renderDriverUsageNotes();
   }catch(e){
-    console.error("Araç kullanım notları:",e); vehicleUsageNotesOk=false;
+    console.error("Yedek araç:",e); vehicleUsageNotesOk=false;
     const msg=/vehicle_usage_notes|schema cache|relation/i.test(e.message||"")
-      ? "Araç kullanım notları tablosu henüz kurulmamış. Size verilen SQL dosyasını Supabase SQL Editor'de çalıştırın."
+      ? "Yedek araç tablosu henüz kurulmamış. Size verilen SQL dosyasını Supabase SQL Editor'de çalıştırın."
       : "Kayıtlar yüklenemedi: "+(e.message||"Bilinmeyen hata");
     const a=document.getElementById("driverUsageNotesList"); if(a)a.innerHTML=`<div class="empty">${escapeHtml(msg)}</div>`;
     const b=document.getElementById("adminUsageTable"); if(b)b.innerHTML=`<tr><td colspan="10"><div class="empty">${escapeHtml(msg)}</div></td></tr>`;
   }finally{usageNotesLoading=false;}
 }
 
-/* ===== Araç kullanım notu: düzenle / sil (yönetici ve şoför) ===== */
+/* ===== Yedek araç: düzenle / sil (yönetici ve şoför) ===== */
 function findUsageNote(id){
   return (typeof vehicleUsageNotes!=="undefined" ? vehicleUsageNotes : []).find(x=>String(x.id)===String(id));
 }
@@ -11774,7 +11782,7 @@ async function saveUsageNoteEdit(){
 
   const date=document.getElementById("unDate").value||"";
   const plate=formatPlate(document.getElementById("unPlate").value||"");
-  const km=parseDecimalInput(document.getElementById("unKm").value,NaN);
+  const km=parseDecimalInput(document.getElementById("unKm").value||"0",NaN);
   const sh=Math.floor(Number(document.getElementById("unShort").value||0));
   const md=Math.floor(Number(document.getElementById("unMedium").value||0));
   const lg=Math.floor(Number(document.getElementById("unLong").value||0));
@@ -11784,7 +11792,7 @@ async function saveUsageNoteEdit(){
   if(!plate)return fail("Kullanılan araç plakasını yazın.");
   if(!Number.isFinite(km)||km<0)return fail("Geçerli bir kilometre girin.");
   if([sh,md,lg].some(n=>!Number.isInteger(n)||n<0))return fail("Sefer adetleri sıfır veya daha büyük tam sayı olmalıdır.");
-  if(sh+md+lg===0)return fail("En az bir kısa, orta veya uzun sefer adedi girin.");
+  if(sh+md+lg===0&&!(km>0))return fail("Sefer adedi veya kilometre girin.");
 
   const btn=document.getElementById("unSaveBtn");
   if(btn)btn.disabled=true;
@@ -11793,10 +11801,11 @@ async function saveUsageNoteEdit(){
       .update({usage_date:date,plate,km,short_trips:sh,medium_trips:md,long_trips:lg,note:note||null})
       .eq("id",v.id);
     if(!admin)q=q.eq("driver_id",currentUser.id);
-    const {error}=await q;
+    const {data,error}=await q.select("id");
     if(error)throw error;
+    if(!data?.length)throw new Error("Veritabanı izin vermedi (Supabase güncelleme yetkisi eksik).");
     closeUsageNoteModal();
-    toast("Araç kullanım kaydı güncellendi.");
+    toast("Yedek araç kaydı güncellendi.");
     await loadVehicleUsageNotes(!!admin);
   }catch(e){
     console.error(e);
@@ -11811,20 +11820,21 @@ async function deleteUsageNote(id){
   if(!v||!currentUser)return;
   const admin=currentProfile && currentProfile.role==="admin";
   if(!admin && v.driver_id!==currentUser.id)return;
-  const ok=await askConfirm("Bu araç kullanım kaydı çöp kutusuna taşınsın mı?","Çöpe taşı");
+  const ok=await askConfirm("Bu yedek araç kaydı çöp kutusuna taşınsın mı?","Çöpe taşı");
   if(!ok)return;
   const tids=await trashRows([{table:"vehicle_usage_notes",row:v}]);
   if(!tids)return;
   let q=supabaseClient.from("vehicle_usage_notes").delete().eq("id",v.id);
   if(!admin)q=q.eq("driver_id",currentUser.id);
-  const {error}=await q;
+  let {data,error}=await q.select("id");
+  if(!error&&!data?.length)error={message:"Veritabanı izin vermedi (Supabase silme yetkisi eksik)."};
   if(error){
     if(tids.length)await untrashIds(tids);
     console.error(error);
     alert("Kayıt silinemedi: "+error.message);
     return;
   }
-  toast("Araç kullanım kaydı çöp kutusuna taşındı.");
+  toast("Yedek araç kaydı çöp kutusuna taşındı.");
   await loadVehicleUsageNotes(!!admin);
 }
 
@@ -11832,7 +11842,7 @@ async function saveVehicleUsageNote(){
   if(!currentUser||currentProfile?.role!=="driver")return;
   const date=document.getElementById("usageNoteDate")?.value||"";
   const plate=formatPlate(document.getElementById("usageNotePlate")?.value||"");
-  const km=Number(document.getElementById("usageNoteKm")?.value);
+  const km=0;
   const shortTrips=Math.floor(Number(document.getElementById("usageShortTrips")?.value||0));
   const mediumTrips=Math.floor(Number(document.getElementById("usageMediumTrips")?.value||0));
   const longTrips=Math.floor(Number(document.getElementById("usageLongTrips")?.value||0));
@@ -11851,19 +11861,38 @@ async function saveVehicleUsageNote(){
       short_trips:shortTrips,medium_trips:mediumTrips,long_trips:longTrips,note:note||null
     });
     if(error)throw error;
-    document.getElementById("usageNoteKm").value="";
     ["usageShortTrips","usageMediumTrips","usageLongTrips"].forEach(id=>document.getElementById(id).value="0");
     document.getElementById("usageNoteText").value="";
     updateUsageTripTotal();
-    showStatus("usageNoteStatus","Araç kullanım kaydınız başarıyla kaydedildi. Yönetici panelinden görüntülenebilir.","success");
+    showStatus("usageNoteStatus","Yedek araç kaydınız başarıyla kaydedildi. Yönetici panelinden görüntülenebilir.","success");
     await loadVehicleUsageNotes();
   }catch(e){console.error(e);fail(/vehicle_usage_notes|schema cache|relation/i.test(e.message||"")?"Kayıt tablosu henüz kurulmamış. Önce SQL kurulumunu çalıştırın.":"Kayıt gönderilemedi: "+(e.message||"Bilinmeyen hata"));}
   finally{if(btn)btn.disabled=false;}
 }
 
+async function saveVehicleUsageKm(){
+  if(!currentUser||currentProfile?.role!=="driver")return;
+  const date=document.getElementById("usageKmDate").value;
+  const plate=formatPlate(document.getElementById("usageKmPlate").value||"");
+  const km=Number(document.getElementById("usageNoteKm").value);
+  const msg=(m,t="error")=>showStatus("usageKmStatus",m,t);
+  if(!date)return msg("Tarihi seçin.");
+  if(!plate)return msg("Araç plakasını yazın.");
+  if(!(km>0))return msg("Geçerli bir kilometre girin.");
+  const btn=document.getElementById("saveUsageKmBtn"); btn.disabled=true;
+  try{
+    const {error}=await supabaseClient.from("vehicle_usage_notes").insert({driver_id:currentUser.id,usage_date:date,plate,km,short_trips:0,medium_trips:0,long_trips:0,note:null});
+    if(error)throw error;
+    document.getElementById("usageNoteKm").value="";
+    msg("Yedek araç km kaydedildi.","success");
+    await loadVehicleUsageNotes();
+  }catch(e){console.error(e);msg("KM kaydedilemedi: "+(e.message||"Bilinmeyen hata"));}
+  finally{btn.disabled=false;}
+}
+
 function renderDriverUsageNotes(){
   const box=document.getElementById("driverUsageNotesList"); if(!box)return;
-  if(!vehicleUsageNotes.length){box.innerHTML='<div class="empty">Henüz araç kullanım kaydı göndermediniz.</div>';return;}
+  if(!vehicleUsageNotes.length){box.innerHTML='<div class="empty">Henüz yedek araç kaydı göndermediniz.</div>';return;}
   box.innerHTML=vehicleUsageNotes.map(v=>{
     const total=Number(v.short_trips||0)+Number(v.medium_trips||0)+Number(v.long_trips||0);
     const d=String(v.usage_date||"").slice(0,10).split("-").reverse().join(".");
@@ -11890,7 +11919,7 @@ function renderAdminUsageNotes(){
   const total=short+mid+long;
   const count=document.getElementById("adminUsageNoteCount");if(count)count.textContent=`${list.length} kayıt`;
   const sum=document.getElementById("adminUsageSummary");if(sum)sum.innerHTML=`<section class="admin-card"><div class="panel-head"><h2>Kayıt</h2></div><strong style="font-size:22px">${list.length}</strong></section><section class="admin-card"><div class="panel-head"><h2>Toplam KM</h2></div><strong style="font-size:22px">${formatNumber(km,0)} km</strong></section><section class="admin-card"><div class="panel-head"><h2>Toplam sefer</h2></div><strong style="font-size:22px">${total}</strong></section><section class="admin-card"><div class="panel-head"><h2>Kısa / Orta / Uzun</h2></div><strong style="font-size:18px">${short} / ${mid} / ${long}</strong></section>`;
-  if(!list.length){table.innerHTML='<tr><td colspan="10"><div class="empty">Seçilen kriterlerde araç kullanım kaydı bulunmuyor.</div></td></tr>';return;}
+  if(!list.length){table.innerHTML='<tr><td colspan="10"><div class="empty">Seçilen kriterlerde yedek araç kaydı bulunmuyor.</div></td></tr>';return;}
   table.innerHTML=list.map(v=>{
     const p=profiles.find(x=>x.id===v.driver_id)||{};const d=String(v.usage_date||"").slice(0,10).split("-").reverse().join(".");
     const trips=Number(v.short_trips||0)+Number(v.medium_trips||0)+Number(v.long_trips||0);
